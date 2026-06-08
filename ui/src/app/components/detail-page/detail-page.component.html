@@ -1,0 +1,171 @@
+<div class="content-wrapper">
+<div class="detail-container">
+  <div class="detail-nav">
+    <button mat-button (click)="goBack()">
+      <mat-icon>arrow_back</mat-icon> Back to list
+    </button>
+    <button mat-flat-button color="primary" (click)="openEdit()">
+      <mat-icon>edit</mat-icon> Edit
+    </button>
+  </div>
+
+  @if (loading()) {
+    <div class="center-msg">Loading...</div>
+  } @else if (place()) {
+    <!-- Hero -->
+    <div class="hero">
+      <h2>{{ place()!.name }}</h2>
+      <div class="hero-meta">
+        <span><mat-icon>folder</mat-icon> {{ place()!.category }}</span>
+        <span><mat-icon>place</mat-icon> {{ place()!.city }}</span>
+        @if (place()!.sub_category) {
+          <span><mat-icon>label</mat-icon> {{ place()!.sub_category }}</span>
+        }
+        @if (place()!.star_rating != null) {
+          <span><mat-icon>star</mat-icon> {{ place()!.star_rating }} Star</span>
+        }
+      </div>
+    </div>
+
+    <!-- Info Cards -->
+    <div class="cards-grid">
+      <div class="card">
+        <h3><mat-icon>location_on</mat-icon> Location Info</h3>
+        <div class="info-grid">
+          <div class="field">
+            <span class="lbl">City</span>
+            <span class="val">{{ place()!.city }}</span>
+          </div>
+          <div class="field">
+            <span class="lbl">Address</span>
+            <span class="val">{{ place()!.address || '-' }}</span>
+          </div>
+          <div class="field">
+            <span class="lbl">Category</span>
+            <span class="val">{{ place()!.category }}</span>
+          </div>
+          <div class="field">
+            <span class="lbl">Sub Category</span>
+            <span class="val">{{ place()!.sub_category || '-' }}</span>
+          </div>
+          <div class="field">
+            <span class="lbl">State</span>
+            <span class="val">{{ place()!.state || '-' }}</span>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <h3><mat-icon>phone</mat-icon> Contact &amp; Links</h3>
+        <div class="info-grid">
+          <div class="field">
+            <span class="lbl">Phone</span>
+            <span class="val">{{ place()!.phone || '-' }}</span>
+          </div>
+          <div class="field">
+            <span class="lbl">Star Rating</span>
+            <span class="val">{{ place()!.star_rating != null ? place()!.star_rating + ' Star' : '-' }}</span>
+          </div>
+          <div class="field">
+            <span class="lbl">Email</span>
+            <span class="val">
+              @if (place()!.email) {
+                <a [href]="'mailto:' + place()!.email">{{ place()!.email }}</a>
+              } @else { - }
+            </span>
+          </div>
+          <div class="field">
+            <span class="lbl">Website</span>
+            <span class="val">
+              @if (place()!.website) {
+                <a [href]="place()!.website" target="_blank" rel="noopener">{{ place()!.website }} ↗</a>
+              } @else { - }
+            </span>
+          </div>
+          <div class="field">
+            <span class="lbl">Google Maps</span>
+            <span class="val">
+              @if (place()!.google_maps_url) {
+                <a [href]="place()!.google_maps_url" target="_blank" rel="noopener">Open in Maps ↗</a>
+              } @else { - }
+            </span>
+          </div>
+          <div class="field">
+            <span class="lbl">Scraped At</span>
+            <span class="val">{{ place()!.scraped_at ? (place()!.scraped_at | date:'medium') : '-' }}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tabs -->
+    <mat-tab-group class="detail-tabs" animationDuration="200ms">
+      <mat-tab>
+        <ng-template mat-tab-label>
+          <mat-icon>history</mat-icon>&nbsp;Version History
+        </ng-template>
+        @if (versions().length === 0) {
+          <div class="tab-empty">No edits have been made yet.</div>
+        } @else {
+          <div class="tab-scroll">
+            <table class="tab-table">
+              <thead>
+                <tr>
+                  <th>Ver</th><th>Name</th><th>Address</th><th>Phone</th>
+                  <th>Email</th><th>Website</th><th>State</th>
+                  <th>City</th><th>Sub Cat</th><th>Stars</th><th>Changed At</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (v of versions(); track v.id) {
+                  <tr>
+                    <td><span class="badge ver">v{{ v.version }}</span></td>
+                    <td>{{ v.name || '-' }}</td>
+                    <td>{{ v.address || '-' }}</td>
+                    <td>{{ v.phone || '-' }}</td>
+                    <td>{{ v.email || '-' }}</td>
+                    <td>{{ v.website || '-' }}</td>
+                    <td>{{ v.state || '-' }}</td>
+                    <td>{{ v.city || '-' }}</td>
+                    <td>{{ v.sub_category || '-' }}</td>
+                    <td>{{ v.star_rating != null ? v.star_rating : '-' }}</td>
+                    <td>{{ v.changed_at ? (v.changed_at | date:'medium') : '-' }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      </mat-tab>
+      <mat-tab>
+        <ng-template mat-tab-label>
+          <mat-icon>receipt_long</mat-icon>&nbsp;Audit Log
+        </ng-template>
+        @if (audits().length === 0) {
+          <div class="tab-empty">No audit entries yet.</div>
+        } @else {
+          <div class="tab-scroll">
+            <table class="tab-table">
+              <thead>
+                <tr>
+                  <th>Action</th><th>Field</th><th>Old Value</th><th>New Value</th><th>When</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (a of audits(); track a.id) {
+                  <tr>
+                    <td><span class="badge action">{{ a.action }}</span></td>
+                    <td><span class="badge field">{{ a.field_name }}</span></td>
+                    <td><span class="old-val">{{ a.old_value || '-' }}</span></td>
+                    <td><span class="new-val">{{ a.new_value || '-' }}</span></td>
+                    <td>{{ a.changed_at ? (a.changed_at | date:'medium') : '-' }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      </mat-tab>
+    </mat-tab-group>
+  }
+</div>
+</div>

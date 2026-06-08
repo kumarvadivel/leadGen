@@ -1,0 +1,135 @@
+// Badge, old-val, new-val styles are in global styles.scss.
+// Only detail-page-specific styles here.
+
+.detail-container { padding-bottom: 40px; }
+
+.detail-nav {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0 0 16px;
+}
+
+.hero {
+  background: linear-gradient(135deg, var(--primary), var(--primary-hover));
+  border-radius: var(--radius-lg);
+  padding: 32px 40px;
+  color: white;
+  margin-bottom: 24px;
+  box-shadow: 0 4px 16px rgba(79, 70, 229, 0.25);
+
+  h2 { font-size: 26px; font-weight: 700; margin-bottom: 12px; }
+}
+
+.hero-meta {
+  display: flex;
+  gap: 20px;
+  flex-wrap: wrap;
+  font-size: 14px;
+  opacity: 0.9;
+
+  span {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    mat-icon { font-size: 16px; width: 16px; height: 16px; }
+  }
+}
+
+.cards-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+  gap: 24px;
+  margin-bottom: 24px;
+}
+
+.card {
+  background: var(--bg-card);
+  border-radius: var(--radius-md);
+  padding: 24px 28px;
+  box-shadow: var(--shadow-sm);
+  border: 1px solid var(--border);
+
+  h3 {
+    font-size: 13px;
+    color: var(--text-secondary);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 16px;
+    padding-bottom: 12px;
+    border-bottom: 2px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+
+    mat-icon {
+      font-size: 18px; width: 18px; height: 18px;
+      color: var(--primary);
+    }
+  }
+}
+
+.info-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+
+.field {
+  .lbl {
+    display: block;
+    font-size: 11px;
+    color: var(--text-hint);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    font-weight: 600;
+    margin-bottom: 4px;
+  }
+  .val {
+    font-size: 14px;
+    color: var(--text-primary);
+    word-break: break-word;
+    line-height: 1.5;
+    a { color: var(--primary); }
+  }
+}
+
+.detail-tabs {
+  background: var(--bg-card);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
+  border: 1px solid var(--border);
+  overflow: hidden;
+}
+
+.tab-empty {
+  padding: 40px 20px;
+  text-align: center;
+  color: var(--text-hint);
+  font-size: 14px;
+}
+
+.tab-scroll { overflow-x: auto; }
+
+// Detail-page uses .tab-table instead of plain <table> since
+// it's nested within mat-tab and has different min-width.
+.tab-table {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 550px;
+}
+
+.center-msg {
+  text-align: center;
+  padding: 60px;
+  color: var(--text-hint);
+  font-size: 16px;
+}
+
+@media (max-width: 768px) {
+  .hero { padding: 20px 24px; h2 { font-size: 20px; } }
+  .hero-meta { gap: 12px; font-size: 13px; }
+  .cards-grid { grid-template-columns: 1fr; gap: 16px; }
+  .info-grid { grid-template-columns: 1fr; gap: 12px; }
+  .card { padding: 20px; }
+}

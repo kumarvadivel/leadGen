@@ -1,0 +1,103 @@
+<div class="filter-bar">
+  <div class="filter-header">
+    <mat-form-field appearance="outline" class="mode-field">
+      <mat-select [value]="fs.filterMode()" (selectionChange)="onModeChange($event.value)">
+        <mat-option value="normal">Normal Filter</mat-option>
+        <mat-option value="advanced">Advanced Filter</mat-option>
+      </mat-select>
+    </mat-form-field>
+    <div class="filter-actions">
+      <button mat-stroked-button (click)="resetFilter.emit()">
+        <mat-icon>restart_alt</mat-icon><span class="btn-text">Reset</span>
+      </button>
+      <button mat-stroked-button (click)="saveFilter.emit()">
+        <mat-icon>save</mat-icon><span class="btn-text">Save</span>
+      </button>
+      <button mat-flat-button color="warn" (click)="downloadPdf.emit()">
+        <mat-icon>picture_as_pdf</mat-icon><span class="btn-text">PDF</span>
+      </button>
+    </div>
+  </div>
+
+  @if (fs.filterMode() === 'normal') {
+    <div class="filters-row">
+      <mat-form-field appearance="outline" class="filter-field">
+        <mat-label>Category</mat-label>
+        <mat-select [value]="fs.category()" (selectionChange)="onCategoryChange($event.value)">
+          <mat-option value="">All Categories</mat-option>
+          @for (cat of categories(); track cat.name) {
+            <mat-option [value]="cat.name">{{ cat.name }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+      <mat-form-field appearance="outline" class="filter-field">
+        <mat-label>City</mat-label>
+        <mat-select [value]="fs.city()" (selectionChange)="onCityChange($event.value)">
+          <mat-option value="">All Cities</mat-option>
+          @for (c of cities(); track c) {
+            <mat-option [value]="c">{{ c }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+      <mat-form-field appearance="outline" class="filter-field">
+        <mat-label>Sub Category</mat-label>
+        <mat-select [value]="fs.subCategory()" (selectionChange)="onSubCategoryChange($event.value)">
+          <mat-option value="">All Sub Categories</mat-option>
+          @for (s of subCategories(); track s) {
+            <mat-option [value]="s">{{ s }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+      <mat-form-field appearance="outline" class="filter-field">
+        <mat-label>State</mat-label>
+        <mat-select [value]="fs.state()" (selectionChange)="onStateChange($event.value)">
+          <mat-option value="">All States</mat-option>
+          @for (s of states(); track s) {
+            <mat-option [value]="s">{{ s }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+      <mat-form-field appearance="outline" class="filter-field search-field">
+        <mat-label>Search</mat-label>
+        <input matInput placeholder="Name or address..."
+               [value]="fs.search()"
+               (input)="onSearchInput($any($event.target).value)">
+        <mat-icon matSuffix>search</mat-icon>
+      </mat-form-field>
+    </div>
+  } @else {
+    <div class="filters-row advanced">
+      <app-multi-select-chip
+        label="Categories"
+        [options]="categoryNames()"
+        [selected]="fs.categories()"
+        (selectedChange)="onMultiCategoriesChange($event)">
+      </app-multi-select-chip>
+      <app-multi-select-chip
+        label="Cities"
+        [options]="cities()"
+        [selected]="fs.cities()"
+        (selectedChange)="onMultiCitiesChange($event)">
+      </app-multi-select-chip>
+      <app-multi-select-chip
+        label="Sub Categories"
+        [options]="subCategories()"
+        [selected]="fs.subcategories()"
+        (selectedChange)="onMultiSubCategoriesChange($event)">
+      </app-multi-select-chip>
+      <app-multi-select-chip
+        label="States"
+        [options]="states()"
+        [selected]="fs.states()"
+        (selectedChange)="onMultiStatesChange($event)">
+      </app-multi-select-chip>
+      <mat-form-field appearance="outline" class="filter-field search-field">
+        <mat-label>Search</mat-label>
+        <input matInput placeholder="Name or address..."
+               [value]="fs.advancedSearch()"
+               (input)="onAdvSearchInput($any($event.target).value)">
+        <mat-icon matSuffix>search</mat-icon>
+      </mat-form-field>
+    </div>
+  }
+</div>

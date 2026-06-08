@@ -1,0 +1,118 @@
+<!-- Top Toolbar -->
+<mat-toolbar class="app-toolbar">
+  <button mat-icon-button (click)="toggleSidenav()" class="menu-btn">
+    <mat-icon>{{ sidenavOpen() ? 'menu_open' : 'menu' }}</mat-icon>
+  </button>
+  <div class="toolbar-brand">
+    <mat-icon class="brand-icon">explore</mat-icon>
+    <span class="brand-text">MasterData</span>
+  </div>
+  <span class="toolbar-spacer"></span>
+  @if (stats()) {
+    <div class="toolbar-stats">
+      <span class="toolbar-badge">{{ stats()!.total | number }} records</span>
+    </div>
+  }
+</mat-toolbar>
+
+<!-- Layout -->
+<mat-sidenav-container class="app-container">
+  <!-- Sidenav -->
+  <mat-sidenav
+    [mode]="isMobile() ? 'over' : 'side'"
+    [opened]="sidenavOpen()"
+    (openedChange)="sidenavOpen.set($event)"
+    class="app-sidenav"
+    [fixedInViewport]="true"
+    fixedTopGap="64">
+
+    <!-- Navigation -->
+    <div class="sidenav-section">
+      <button class="nav-item" [class.active]="isRoute('/')" (click)="goToDashboard()" routerLink="/">
+        <mat-icon>dashboard</mat-icon>
+        <span>Dashboard</span>
+      </button>
+      <button class="nav-item" [class.active]="isRoute('/cleaning')" (click)="goToDataCleaning()" routerLink="/cleaning">
+        <mat-icon>cleaning_services</mat-icon>
+        <span>Data Cleaning</span>
+      </button>
+    </div>
+
+    <mat-divider></mat-divider>
+
+    <!-- Master Data -->
+    <div class="sidenav-section">
+      <div class="section-title">Master Data</div>
+      <button class="nav-item sub" [class.active]="isRoute('/master/categories')" (click)="navigateTo('/master/categories')">
+        <mat-icon>category</mat-icon>
+        <span>Categories</span>
+      </button>
+      <button class="nav-item sub" [class.active]="isRoute('/master/sub-categories')" (click)="navigateTo('/master/sub-categories')">
+        <mat-icon>label</mat-icon>
+        <span>Sub Categories</span>
+      </button>
+      <button class="nav-item sub" [class.active]="isRoute('/master/states')" (click)="navigateTo('/master/states')">
+        <mat-icon>map</mat-icon>
+        <span>States</span>
+      </button>
+      <button class="nav-item sub" [class.active]="isRoute('/master/cities')" (click)="navigateTo('/master/cities')">
+        <mat-icon>location_city</mat-icon>
+        <span>Cities</span>
+      </button>
+    </div>
+
+    <mat-divider></mat-divider>
+
+    <!-- Quick Stats in Sidenav -->
+    @if (stats()) {
+      <div class="sidenav-section">
+        <div class="section-title">Categories</div>
+        @for (cat of stats()!.by_category; track cat.category) {
+          <div class="stat-item">
+            <span class="stat-name">{{ cat.category }}</span>
+            <span class="stat-count">{{ cat.count | number }}</span>
+          </div>
+        }
+        @if (stats()!.by_city.length) {
+          <div class="stat-item highlight">
+            <span class="stat-name">Total Cities</span>
+            <span class="stat-count">{{ stats()!.by_city.length }}</span>
+          </div>
+        }
+      </div>
+
+      <mat-divider></mat-divider>
+    }
+
+    <!-- Saved Filters in Sidenav -->
+    <div class="sidenav-section">
+      <div class="section-title">
+        Saved Filters
+        <button mat-icon-button class="section-action" matTooltip="Save current filter" (click)="openSaveFilterDialog()">
+          <mat-icon>add_circle_outline</mat-icon>
+        </button>
+      </div>
+      @if (savedFilters().length === 0) {
+        <div class="empty-filters">No saved filters</div>
+      } @else {
+        @for (f of savedFilters(); track f.name; let i = $index) {
+          <div class="saved-filter-item">
+            <button class="filter-btn" (click)="applySavedFilter(f)">
+              <mat-icon>filter_alt</mat-icon>
+              <span>{{ f.name }}</span>
+            </button>
+            <button mat-icon-button class="filter-delete" matTooltip="Remove" (click)="deleteSavedFilter(i)">
+              <mat-icon>close</mat-icon>
+            </button>
+          </div>
+        }
+      }
+    </div>
+
+  </mat-sidenav>
+
+  <!-- Main Content -->
+  <mat-sidenav-content class="main-content" [style.margin-left]="sidenavOpen() && !isMobile() ? '260px' : '0'">
+    <router-outlet></router-outlet>
+  </mat-sidenav-content>
+</mat-sidenav-container>

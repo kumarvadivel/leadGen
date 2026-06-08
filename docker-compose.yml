@@ -1,0 +1,58 @@
+services:
+  lightpanda:
+    image: lightpanda/browser:latest
+    restart: unless-stopped
+    ports:
+      - "9222:9222"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:9222/json/version || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 3
+
+  db:
+    build: ./db
+    restart: unless-stopped
+    stop_grace_period: 30s
+    environment:
+      POSTGRES_DB: master_data
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./db/init.sql:/docker-entrypoint-initdb.d/01_init.sql
+      - ./db/restore.sh:/docker-entrypoint-initdb.d/02_restore.sh
+      - ./db:/backup
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d master_data"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  server:
+    build: ./server
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    environment:
+      DB_HOST: db
+      DB_PORT: 5432
+      DB_NAME: master_data
+      DB_USER: postgres
+      DB_PASSWORD: postgres
+    depends_on:
+      db:
+        condition: service_healthy
+
+  ui:
+    build: ./ui
+    restart: unless-stopped
+    ports:
+      - "3000:80"
+    depends_on:
+      - server
+
+volumes:
+  pgdata:

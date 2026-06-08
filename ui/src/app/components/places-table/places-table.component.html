@@ -1,0 +1,117 @@
+<div class="table-section">
+  <div class="results-info">
+    @if (!loading()) {
+      <span>Showing {{ data().length }} of {{ total() | number }} results</span>
+    }
+  </div>
+
+  <div class="table-wrapper">
+    @if (loading()) {
+      <div class="state-msg">
+        <mat-icon>hourglass_top</mat-icon>
+        <span>Loading data...</span>
+      </div>
+    } @else if (data().length === 0) {
+      <div class="state-msg">
+        <mat-icon>search_off</mat-icon>
+        <span>No data found. Try different filters.</span>
+      </div>
+    } @else {
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th class="sortable" (click)="toggleSort('name')">
+                Name <mat-icon class="sort-icon" [class.active]="sortBy() === 'name'">{{ sortIcon('name') }}</mat-icon>
+              </th>
+              <th class="sortable" (click)="toggleSort('category')">
+                Category <mat-icon class="sort-icon" [class.active]="sortBy() === 'category'">{{ sortIcon('category') }}</mat-icon>
+              </th>
+              <th class="hide-sm sortable" (click)="toggleSort('sub_category')">
+                Sub Category <mat-icon class="sort-icon" [class.active]="sortBy() === 'sub_category'">{{ sortIcon('sub_category') }}</mat-icon>
+              </th>
+              <th class="sortable" (click)="toggleSort('city')">
+                City <mat-icon class="sort-icon" [class.active]="sortBy() === 'city'">{{ sortIcon('city') }}</mat-icon>
+              </th>
+              <th class="hide-md sortable" (click)="toggleSort('address')">
+                Address <mat-icon class="sort-icon" [class.active]="sortBy() === 'address'">{{ sortIcon('address') }}</mat-icon>
+              </th>
+              <th class="hide-md sortable" (click)="toggleSort('phone')">
+                Phone <mat-icon class="sort-icon" [class.active]="sortBy() === 'phone'">{{ sortIcon('phone') }}</mat-icon>
+              </th>
+              <th class="hide-md sortable" (click)="toggleSort('email')">
+                Email <mat-icon class="sort-icon" [class.active]="sortBy() === 'email'">{{ sortIcon('email') }}</mat-icon>
+              </th>
+              <th class="hide-md sortable" (click)="toggleSort('website')">
+                Website <mat-icon class="sort-icon" [class.active]="sortBy() === 'website'">{{ sortIcon('website') }}</mat-icon>
+              </th>
+              <th class="hide-sm sortable" (click)="toggleSort('state')">
+                State <mat-icon class="sort-icon" [class.active]="sortBy() === 'state'">{{ sortIcon('state') }}</mat-icon>
+              </th>
+              <th class="hide-sm">Map</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (p of data(); track p.id; let i = $index) {
+              <tr>
+                <td class="col-num">{{ rowNum(i) }}</td>
+                <td>
+                  <a class="place-name" (click)="router.navigate(['/places', p.id])">{{ p.name }}</a>
+                </td>
+                <td>
+                  <span class="cat-badge" [ngClass]="catClass(p.category)">{{ p.category }}</span>
+                </td>
+                <td class="hide-sm">{{ p.sub_category || '-' }}</td>
+                <td>{{ p.city }}</td>
+                <td class="hide-md cell-truncate">{{ p.address || '-' }}</td>
+                <td class="hide-md">{{ p.phone || '-' }}</td>
+                <td class="hide-md cell-truncate">{{ p.email || '-' }}</td>
+                <td class="hide-md cell-truncate">
+                  @if (p.website) {
+                    <a [href]="p.website" target="_blank" rel="noopener" class="map-link">{{ p.website | slice:0:30 }}...</a>
+                  } @else { - }
+                </td>
+                <td class="hide-sm">{{ p.state || '-' }}</td>
+                <td class="hide-sm">
+                  @if (p.google_maps_url) {
+                    <a [href]="p.google_maps_url" target="_blank" rel="noopener" class="map-link">
+                      <mat-icon>map</mat-icon>
+                    </a>
+                  } @else { - }
+                </td>
+                <td class="cell-actions">
+                  <button mat-icon-button color="primary" matTooltip="View" (click)="router.navigate(['/places', p.id])">
+                    <mat-icon>visibility</mat-icon>
+                  </button>
+                  <button mat-icon-button matTooltip="Edit" (click)="editPlace.emit(p.id)">
+                    <mat-icon>edit</mat-icon>
+                  </button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </div>
+
+  @if (totalPages() > 1) {
+    <div class="pagination">
+      <button mat-stroked-button [disabled]="page() === 1" (click)="goPage(1)">
+        <mat-icon>first_page</mat-icon>
+      </button>
+      <button mat-stroked-button [disabled]="page() === 1" (click)="goPage(page() - 1)">
+        <mat-icon>chevron_left</mat-icon>
+      </button>
+      <span class="page-info">{{ page() }} / {{ totalPages() }}</span>
+      <button mat-stroked-button [disabled]="page() >= totalPages()" (click)="goPage(page() + 1)">
+        <mat-icon>chevron_right</mat-icon>
+      </button>
+      <button mat-stroked-button [disabled]="page() >= totalPages()" (click)="goPage(totalPages())">
+        <mat-icon>last_page</mat-icon>
+      </button>
+    </div>
+  }
+</div>

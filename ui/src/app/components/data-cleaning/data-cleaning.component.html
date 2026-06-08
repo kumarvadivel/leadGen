@@ -1,0 +1,281 @@
+<div class="content-wrapper">
+<div class="cleaning-page">
+  <div class="page-header">
+    <button mat-icon-button (click)="router.navigate(['/'])" matTooltip="Back to Dashboard">
+      <mat-icon>arrow_back</mat-icon>
+    </button>
+    <h2>
+      <mat-icon>cleaning_services</mat-icon>
+      Data Cleaning
+    </h2>
+  </div>
+
+  <mat-tab-group (selectedIndexChange)="onTabChange($event)" [selectedIndex]="activeTab()" animationDuration="200ms">
+
+    <!-- ====== TAB 1: EMPTY NAMES ====== -->
+    <mat-tab>
+      <ng-template mat-tab-label>
+        <mat-icon class="tab-icon">text_fields</mat-icon>
+        Empty Names
+        @if (!loading()) { <span class="tab-badge">{{ total() }}</span> }
+      </ng-template>
+
+      <div class="tab-content">
+        @if (resultMessage()) {
+          <div class="result-banner">
+            <mat-icon>info</mat-icon>
+            <span>{{ resultMessage() }}</span>
+            <button mat-icon-button (click)="resultMessage.set('')"><mat-icon>close</mat-icon></button>
+          </div>
+        }
+
+        @if (selected().size > 0) {
+          <div class="bulk-bar">
+            <span>{{ selected().size }} record(s) selected</span>
+            <button mat-flat-button color="primary" [disabled]="bulkFixing()" (click)="bulkFix()">
+              @if (bulkFixing()) {
+                <mat-spinner diameter="18" class="inline-spinner"></mat-spinner> Fixing...
+              } @else {
+                <mat-icon>auto_fix_high</mat-icon> Bulk Fix Selected
+              }
+            </button>
+          </div>
+        }
+
+        @if (bulkFixing()) {
+          <mat-progress-bar mode="indeterminate"></mat-progress-bar>
+        }
+
+        <div class="table-section">
+          <div class="table-wrapper">
+            @if (loading()) {
+              <div class="state-msg"><mat-icon>hourglass_top</mat-icon><span>Loading data...</span></div>
+            } @else if (data().length === 0) {
+              <div class="state-msg clean"><mat-icon>check_circle</mat-icon><span>All records have place names. No cleaning needed!</span></div>
+            } @else {
+              <div class="table-scroll">
+                <table>
+                  <thead>
+                    <tr>
+                      <th class="col-check"><mat-checkbox [checked]="allSelected()" (change)="toggleSelectAll()" color="primary"></mat-checkbox></th>
+                      <th>#</th>
+                      <th>Name</th>
+                      <th>Category</th>
+                      <th class="hide-sm">Sub Category</th>
+                      <th>City</th>
+                      <th class="hide-md">Address</th>
+                      <th class="hide-md">Phone</th>
+                      <th class="hide-sm">Google Maps URL</th>
+                      <th>Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (p of data(); track p.id; let i = $index) {
+                      <tr [class.selected-row]="isSelected(p.id)">
+                        <td class="col-check"><mat-checkbox [checked]="isSelected(p.id)" (change)="toggleSelect(p.id)" color="primary"></mat-checkbox></td>
+                        <td class="col-num">{{ rowNum(i) }}</td>
+                        <td class="empty-name">
+                          @if (p.name) { {{ p.name }} } @else { <span class="no-name">(empty)</span> }
+                        </td>
+                        <td><span class="cat-badge" [ngClass]="catClass(p.category)">{{ p.category }}</span></td>
+                        <td class="hide-sm">{{ p.sub_category || '-' }}</td>
+                        <td>{{ p.city }}</td>
+                        <td class="hide-md cell-truncate">{{ p.address || '-' }}</td>
+                        <td class="hide-md">{{ p.phone || '-' }}</td>
+                        <td class="hide-sm cell-truncate">
+                          @if (p.google_maps_url) {
+                            <a [href]="p.google_maps_url" target="_blank" rel="noopener" class="map-link"><mat-icon>link</mat-icon> View</a>
+                          } @else {
+                            <span class="no-url">No URL</span>
+                          }
+                        </td>
+                        <td class="cell-actions">
+                          <button mat-stroked-button color="primary"
+                                  [disabled]="isFixing(p.id) || !p.google_maps_url"
+                                  matTooltip="{{ p.google_maps_url ? 'Scrape URL and fix name' : 'No URL to scrape' }}"
+                                  (click)="fixSingle(p.id)">
+                            @if (isFixing(p.id)) {
+                              <mat-spinner diameter="16" class="inline-spinner"></mat-spinner>
+                            } @else {
+                              <mat-icon>build</mat-icon>
+                            }
+                            Fix
+                          </button>
+                        </td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            }
+          </div>
+
+          @if (totalPages() > 1) {
+            <div class="pagination">
+              <button mat-stroked-button [disabled]="page() === 1" (click)="goPage(1)"><mat-icon>first_page</mat-icon></button>
+              <button mat-stroked-button [disabled]="page() === 1" (click)="goPage(page() - 1)"><mat-icon>chevron_left</mat-icon></button>
+              <span class="page-info">{{ page() }} / {{ totalPages() }}</span>
+              <button mat-stroked-button [disabled]="page() >= totalPages()" (click)="goPage(page() + 1)"><mat-icon>chevron_right</mat-icon></button>
+              <button mat-stroked-button [disabled]="page() >= totalPages()" (click)="goPage(totalPages())"><mat-icon>last_page</mat-icon></button>
+            </div>
+          }
+        </div>
+      </div>
+    </mat-tab>
+
+    <!-- ====== TAB 2: EMPTY SUB-CATEGORIES ====== -->
+    <mat-tab>
+      <ng-template mat-tab-label>
+        <mat-icon class="tab-icon">category</mat-icon>
+        Empty Sub-Categories
+        @if (!subLoading()) { <span class="tab-badge">{{ subTotal() }}</span> }
+      </ng-template>
+
+      <div class="tab-content">
+        @if (subResultMessage()) {
+          <div class="result-banner">
+            <mat-icon>info</mat-icon>
+            <span>{{ subResultMessage() }}</span>
+            <button mat-icon-button (click)="subResultMessage.set('')"><mat-icon>close</mat-icon></button>
+          </div>
+        }
+
+        @if (subSelected().size > 0) {
+          <div class="bulk-bar">
+            <span>{{ subSelected().size }} record(s) selected</span>
+            <button mat-flat-button color="primary" [disabled]="subBulkFixing()" (click)="subBulkFix()">
+              @if (subBulkFixing()) {
+                <mat-spinner diameter="18" class="inline-spinner"></mat-spinner> Fixing...
+              } @else {
+                <mat-icon>auto_fix_high</mat-icon> Bulk Fix as "Others"
+              }
+            </button>
+            <div class="bulk-assign">
+              <mat-form-field appearance="outline" class="bulk-select">
+                <mat-label>Sub Category</mat-label>
+                <mat-select [(ngModel)]="bulkSubCategory">
+                  @for (sc of masterSubCategories(); track sc.id) {
+                    <mat-option [value]="sc.name">{{ sc.name }} ({{ sc.category_name }})</mat-option>
+                  }
+                </mat-select>
+              </mat-form-field>
+              <button mat-flat-button color="primary" [disabled]="subBulkFixing() || !bulkSubCategory" (click)="subBulkFixToCategory()">
+                <mat-icon>label</mat-icon> Assign
+              </button>
+            </div>
+          </div>
+        }
+
+        @if (subBulkFixing()) {
+          <mat-progress-bar mode="indeterminate"></mat-progress-bar>
+        }
+
+        <div class="table-section">
+          <div class="table-wrapper">
+            @if (subLoading()) {
+              <div class="state-msg"><mat-icon>hourglass_top</mat-icon><span>Loading data...</span></div>
+            } @else if (subData().length === 0) {
+              <div class="state-msg clean"><mat-icon>check_circle</mat-icon><span>All records have sub-categories. No cleaning needed!</span></div>
+            } @else {
+              <div class="table-scroll">
+                <table>
+                  <thead>
+                    <tr>
+                      <th class="col-check"><mat-checkbox [checked]="subAllSelected()" (change)="subToggleSelectAll()" color="primary"></mat-checkbox></th>
+                      <th>#</th>
+                      <th>Name</th>
+                      <th>Category</th>
+                      <th>Sub Category</th>
+                      <th>City</th>
+                      <th class="hide-md">Address</th>
+                      <th class="hide-md">Phone</th>
+                      <th>Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (p of subData(); track p.id; let i = $index) {
+                      <tr [class.selected-row]="subIsSelected(p.id)">
+                        <td class="col-check"><mat-checkbox [checked]="subIsSelected(p.id)" (change)="subToggleSelect(p.id)" color="primary"></mat-checkbox></td>
+                        <td class="col-num">{{ subRowNum(i) }}</td>
+                        <td class="cell-name">{{ p.name || '-' }}</td>
+                        <td><span class="cat-badge" [ngClass]="catClass(p.category)">{{ p.category }}</span></td>
+                        <td><span class="no-name">(empty)</span></td>
+                        <td>{{ p.city }}</td>
+                        <td class="hide-md cell-truncate">{{ p.address || '-' }}</td>
+                        <td class="hide-md">{{ p.phone || '-' }}</td>
+                        <td class="cell-actions">
+                          <button mat-stroked-button color="primary"
+                                  [disabled]="subIsFixing(p.id)"
+                                  matTooltip="Set sub-category to Others"
+                                  (click)="subFixSingle(p.id)">
+                            @if (subIsFixing(p.id)) {
+                              <mat-spinner diameter="16" class="inline-spinner"></mat-spinner>
+                            } @else {
+                              <mat-icon>build</mat-icon>
+                            }
+                            Fix
+                          </button>
+                          <button mat-stroked-button
+                                  matTooltip="Edit record details"
+                                  (click)="subEditRecord(p.id)">
+                            <mat-icon>edit</mat-icon>
+                            Edit
+                          </button>
+                        </td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            }
+          </div>
+
+          @if (subTotalPages() > 1) {
+            <div class="pagination">
+              <button mat-stroked-button [disabled]="subPage() === 1" (click)="subGoPage(1)"><mat-icon>first_page</mat-icon></button>
+              <button mat-stroked-button [disabled]="subPage() === 1" (click)="subGoPage(subPage() - 1)"><mat-icon>chevron_left</mat-icon></button>
+              <span class="page-info">{{ subPage() }} / {{ subTotalPages() }}</span>
+              <button mat-stroked-button [disabled]="subPage() >= subTotalPages()" (click)="subGoPage(subPage() + 1)"><mat-icon>chevron_right</mat-icon></button>
+              <button mat-stroked-button [disabled]="subPage() >= subTotalPages()" (click)="subGoPage(subTotalPages())"><mat-icon>last_page</mat-icon></button>
+            </div>
+          }
+        </div>
+      </div>
+    </mat-tab>
+
+  </mat-tab-group>
+</div>
+</div>
+
+@if (conflictRecord()) {
+  <div class="conflict-overlay">
+    <div class="conflict-dialog">
+      <div class="conflict-header">
+        <mat-icon class="conflict-icon">warning</mat-icon>
+        <h3>Duplicate Record Found</h3>
+      </div>
+      <p class="conflict-message">
+        The scraped name <strong>"{{ conflictScrapedName() }}"</strong> matches an existing record.
+      </p>
+      <div class="conflict-details">
+        <div class="conflict-field"><span class="field-label">Name:</span> {{ conflictRecord().name }}</div>
+        <div class="conflict-field"><span class="field-label">Category:</span> {{ conflictRecord().category }}</div>
+        <div class="conflict-field"><span class="field-label">Sub Category:</span> {{ conflictRecord().sub_category || '-' }}</div>
+        <div class="conflict-field"><span class="field-label">City:</span> {{ conflictRecord().city }}</div>
+        <div class="conflict-field"><span class="field-label">Address:</span> {{ conflictRecord().address || '-' }}</div>
+        <div class="conflict-field"><span class="field-label">Phone:</span> {{ conflictRecord().phone || '-' }}</div>
+      </div>
+      <div class="conflict-actions">
+        <button mat-button (click)="cancelConflict()">Cancel</button>
+        <button mat-flat-button color="warn" [disabled]="fixingConflict()" (click)="deleteCurrentRecord()">
+          @if (fixingConflict()) {
+            <mat-spinner diameter="16" class="inline-spinner"></mat-spinner>
+          } @else {
+            <mat-icon>delete</mat-icon>
+          }
+          Delete This Record
+        </button>
+      </div>
+    </div>
+  </div>
+}

@@ -1,0 +1,15 @@
+// full-w, row-2, conflict-* styles are in global styles.scss.
+// Only dialog-specific styles here.
+
+.dialog-center {
+  display: flex;
+  justify-content: center;
+  padding: 40px;
+}
+
+h2[mat-dialog-title] {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  mat-icon { color: var(--primary); }
+}

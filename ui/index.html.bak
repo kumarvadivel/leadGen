@@ -1,0 +1,741 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Master Data Dashboard</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #f0f2f5; color: #333; }
+
+        .header {
+            background: linear-gradient(135deg, #1a73e8, #0d47a1);
+            color: white; padding: 20px 40px;
+            display: flex; justify-content: space-between; align-items: center;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+        }
+        .header h1 { font-size: 24px; font-weight: 600; }
+
+        .stats-bar {
+            display: flex; gap: 20px; padding: 20px 40px; flex-wrap: wrap;
+        }
+        .stat-card {
+            background: white; border-radius: 12px; padding: 20px 28px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08); min-width: 180px;
+            display: flex; flex-direction: column; gap: 6px;
+        }
+        .stat-card .label { font-size: 13px; color: #666; text-transform: uppercase; letter-spacing: 0.5px; }
+        .stat-card .value { font-size: 28px; font-weight: 700; color: #1a73e8; }
+
+        .filters {
+            display: flex; gap: 16px; padding: 16px 40px; flex-wrap: wrap; align-items: center;
+        }
+        .filter-group { display: flex; flex-direction: column; gap: 4px; }
+        .filter-group label { font-size: 12px; color: #666; font-weight: 600; text-transform: uppercase; }
+        .filter-group select, .filter-group input {
+            padding: 10px 14px; border: 1px solid #ddd; border-radius: 8px;
+            font-size: 14px; min-width: 180px; background: white;
+            transition: border-color 0.2s;
+        }
+        .filter-group select:focus, .filter-group input:focus {
+            outline: none; border-color: #1a73e8; box-shadow: 0 0 0 3px rgba(26,115,232,0.1);
+        }
+
+        .content { padding: 0 40px 40px; }
+
+        .results-info {
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 12px 0; color: #666; font-size: 14px;
+        }
+
+        .table-container {
+            background: white; border-radius: 12px; overflow: hidden;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+        }
+        table { width: 100%; border-collapse: collapse; }
+        thead th {
+            background: #f8f9fa; padding: 14px 16px; text-align: left;
+            font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px;
+            color: #666; border-bottom: 2px solid #e0e0e0; position: sticky; top: 0;
+        }
+        tbody td {
+            padding: 14px 16px; border-bottom: 1px solid #f0f0f0; font-size: 14px;
+        }
+        tbody tr:hover { background: #f8f9ff; }
+        .hotel-name { font-weight: 600; color: #1a73e8; }
+        .star-badge {
+            display: inline-block; padding: 3px 10px; border-radius: 12px;
+            font-size: 12px; font-weight: 600;
+        }
+        .star-5 { background: #fff3e0; color: #e65100; }
+        .star-4 { background: #e8f5e9; color: #2e7d32; }
+        .star-3 { background: #e3f2fd; color: #1565c0; }
+        .star-2 { background: #f3e5f5; color: #7b1fa2; }
+        .star-null { background: #f5f5f5; color: #999; }
+
+        .category-badge {
+            display: inline-block; padding: 3px 10px; border-radius: 12px;
+            font-size: 12px; font-weight: 600; text-transform: capitalize;
+        }
+        .cat-hotels { background: #fce4ec; color: #c62828; }
+        .cat-schools { background: #e8eaf6; color: #283593; }
+        .cat-colleges { background: #e0f7fa; color: #00695c; }
+        .cat-hospitals { background: #fff3e0; color: #e65100; }
+        .cat-banks { background: #f1f8e9; color: #33691e; }
+
+        .pagination {
+            display: flex; gap: 8px; justify-content: center; padding: 20px; align-items: center;
+        }
+        .pagination button {
+            padding: 8px 16px; border: 1px solid #ddd; border-radius: 8px;
+            background: white; cursor: pointer; font-size: 14px; transition: all 0.2s;
+        }
+        .pagination button:hover:not(:disabled) { background: #1a73e8; color: white; border-color: #1a73e8; }
+        .pagination button:disabled { opacity: 0.4; cursor: not-allowed; }
+        .pagination .page-info { font-size: 14px; color: #666; }
+
+        .maps-link { color: #1a73e8; text-decoration: none; font-size: 13px; }
+        .maps-link:hover { text-decoration: underline; }
+
+        .loading {
+            text-align: center; padding: 60px; color: #666; font-size: 16px;
+        }
+        .empty {
+            text-align: center; padding: 60px; color: #999;
+        }
+        .empty-icon { font-size: 48px; margin-bottom: 12px; }
+
+        .download-btn {
+            padding: 10px 20px; background: #e53935; color: white;
+            border: none; border-radius: 8px; cursor: pointer;
+            font-size: 14px; font-weight: 600; display: flex; align-items: center; gap: 6px;
+            transition: background 0.2s;
+        }
+        .download-btn:hover { background: #c62828; }
+        .download-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+        .edit-btn {
+            padding: 5px 12px; background: #1a73e8; color: white;
+            border: none; border-radius: 6px; cursor: pointer;
+            font-size: 12px; font-weight: 600; transition: background 0.2s;
+        }
+        .edit-btn:hover { background: #1558b0; }
+
+        .modal-overlay {
+            display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.5); z-index: 1000; justify-content: center; align-items: center;
+        }
+        .modal-overlay.active { display: flex; }
+        .modal {
+            background: white; border-radius: 16px; padding: 32px; width: 520px; max-width: 90vw;
+            max-height: 90vh; overflow-y: auto; box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+        .modal h2 { margin-bottom: 20px; font-size: 20px; color: #1a73e8; }
+        .modal .form-group { margin-bottom: 16px; }
+        .modal .form-group label {
+            display: block; font-size: 12px; color: #666; font-weight: 600;
+            text-transform: uppercase; margin-bottom: 4px;
+        }
+        .modal .form-group input, .modal .form-group select {
+            width: 100%; padding: 10px 14px; border: 1px solid #ddd; border-radius: 8px;
+            font-size: 14px; transition: border-color 0.2s;
+        }
+        .modal .form-group input:focus, .modal .form-group select:focus {
+            outline: none; border-color: #1a73e8; box-shadow: 0 0 0 3px rgba(26,115,232,0.1);
+        }
+        .modal-actions {
+            display: flex; gap: 12px; justify-content: flex-end; margin-top: 24px;
+        }
+        .btn-cancel {
+            padding: 10px 24px; border: 1px solid #ddd; border-radius: 8px;
+            background: white; cursor: pointer; font-size: 14px; font-weight: 600;
+        }
+        .btn-cancel:hover { background: #f5f5f5; }
+        .btn-save {
+            padding: 10px 24px; border: none; border-radius: 8px;
+            background: #1a73e8; color: white; cursor: pointer; font-size: 14px; font-weight: 600;
+        }
+        .btn-save:hover { background: #1558b0; }
+        .btn-save:disabled { opacity: 0.5; cursor: not-allowed; }
+
+        .view-btn {
+            padding: 5px 12px; background: #43a047; color: white;
+            border: none; border-radius: 6px; cursor: pointer;
+            font-size: 12px; font-weight: 600; transition: background 0.2s;
+            margin-right: 6px;
+        }
+        .view-btn:hover { background: #2e7d32; }
+
+        /* Detail page */
+        .detail-page { display: none; padding: 0 40px 40px; }
+        .detail-page.active { display: block; }
+        .detail-back {
+            display: inline-flex; align-items: center; gap: 6px;
+            color: #1a73e8; cursor: pointer; font-size: 14px; font-weight: 600;
+            margin-bottom: 20px; border: none; background: none; padding: 0;
+        }
+        .detail-back:hover { text-decoration: underline; }
+        .detail-card {
+            background: white; border-radius: 12px; padding: 32px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08); margin-bottom: 24px;
+        }
+        .detail-card h2 { font-size: 22px; color: #1a73e8; margin-bottom: 20px; }
+        .detail-grid {
+            display: grid; grid-template-columns: 1fr 1fr; gap: 16px;
+        }
+        .detail-field { }
+        .detail-field .field-label {
+            font-size: 11px; color: #999; text-transform: uppercase;
+            letter-spacing: 0.5px; margin-bottom: 4px; font-weight: 600;
+        }
+        .detail-field .field-value {
+            font-size: 15px; color: #333; word-break: break-word;
+        }
+        .detail-field .field-value a { color: #1a73e8; }
+        .version-card {
+            background: white; border-radius: 12px; padding: 32px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+        }
+        .version-card h3 { font-size: 18px; color: #333; margin-bottom: 16px; }
+        .version-empty { color: #999; font-size: 14px; padding: 20px 0; }
+        .version-table { width: 100%; border-collapse: collapse; }
+        .version-table th {
+            background: #f8f9fa; padding: 10px 14px; text-align: left;
+            font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px;
+            color: #666; border-bottom: 2px solid #e0e0e0;
+        }
+        .version-table td {
+            padding: 10px 14px; border-bottom: 1px solid #f0f0f0; font-size: 13px;
+        }
+        .version-table tr:hover { background: #f8f9ff; }
+        .version-num {
+            display: inline-block; background: #e3f2fd; color: #1565c0;
+            padding: 2px 10px; border-radius: 10px; font-weight: 600; font-size: 12px;
+        }
+        .hotel-name { font-weight: 600; color: #1a73e8; cursor: pointer; }
+        .hotel-name:hover { text-decoration: underline; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>📍 Master Data Dashboard</h1>
+        <div id="total-badge" style="font-size:14px; opacity:0.8;"></div>
+    </div>
+
+    <div class="stats-bar" id="stats-bar"></div>
+
+    <div class="filters">
+        <div class="filter-group">
+            <label>Category</label>
+            <select id="filter-category">
+                <option value="">All Categories</option>
+            </select>
+        </div>
+        <div class="filter-group">
+            <label>City</label>
+            <select id="filter-city">
+                <option value="">All Cities</option>
+            </select>
+        </div>
+        <div class="filter-group">
+            <label>Sub Category</label>
+            <select id="filter-subcat">
+                <option value="">All Sub Categories</option>
+            </select>
+        </div>
+        <div class="filter-group">
+            <label>Search</label>
+            <input type="text" id="filter-search" placeholder="Search by name or address..." />
+        </div>
+        <div class="filter-group" style="justify-content: flex-end;">
+            <label>&nbsp;</label>
+            <button class="download-btn" id="btn-download-pdf" onclick="downloadPdf()">
+                📄 Download PDF
+            </button>
+        </div>
+    </div>
+
+    <div class="content">
+        <div class="results-info" id="results-info"></div>
+        <div class="table-container">
+            <table>
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Name</th>
+                        <th>Category</th>
+                        <th>Sub Category</th>
+                        <th>City</th>
+                        <th>Address</th>
+                        <th>Phone</th>
+                        <th>Map</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="table-body">
+                    <tr><td colspan="9" class="loading">Loading...</td></tr>
+                </tbody>
+            </table>
+        </div>
+        <div class="pagination" id="pagination"></div>
+    </div>
+
+    <!-- Detail Page -->
+    <div class="detail-page" id="detail-page">
+        <button class="detail-back" onclick="closeDetailPage()">&#8592; Back to list</button>
+        <div class="detail-card">
+            <h2 id="detail-title"></h2>
+            <div class="detail-grid" id="detail-grid"></div>
+        </div>
+        <div class="version-card">
+            <h3>📋 Version History</h3>
+            <div id="version-content"></div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="edit-modal">
+        <div class="modal">
+            <h2>✏️ Edit Record</h2>
+            <input type="hidden" id="edit-id">
+            <div class="form-group">
+                <label>Name</label>
+                <input type="text" id="edit-name">
+            </div>
+            <div class="form-group">
+                <label>Address</label>
+                <input type="text" id="edit-address">
+            </div>
+            <div class="form-group">
+                <label>Phone</label>
+                <input type="text" id="edit-phone">
+            </div>
+            <div class="form-group">
+                <label>City</label>
+                <input type="text" id="edit-city">
+            </div>
+            <div class="form-group">
+                <label>Sub Category</label>
+                <input type="text" id="edit-subcategory">
+            </div>
+            <div class="form-group">
+                <label>Star Rating</label>
+                <select id="edit-star-rating">
+                    <option value="">None</option>
+                    <option value="5">5 Star</option>
+                    <option value="4">4 Star</option>
+                    <option value="3">3 Star</option>
+                    <option value="2">2 Star</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Google Maps URL</label>
+                <input type="text" id="edit-maps-url">
+            </div>
+            <div class="modal-actions">
+                <button class="btn-cancel" onclick="closeEditModal()">Cancel</button>
+                <button class="btn-save" id="btn-save" onclick="saveEdit()">Save Changes</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API = (() => {
+            const loc = window.location;
+            // If served from nginx on port 3000 or 80, API is on port 8000 of same host
+            const host = loc.hostname;
+            return `http://${host}:8000`;
+        })();
+        let currentPage = 1;
+        const PAGE_SIZE = 50;
+
+        // --- Init ---
+        async function init() {
+            await Promise.all([loadCategories(), loadStats()]);
+            await loadCities();
+            await loadSubCategories();
+            await loadPlaces();
+        }
+
+        // --- Load filter options ---
+        async function loadCategories() {
+            const res = await fetch(`${API}/api/categories`);
+            const cats = await res.json();
+            const sel = document.getElementById('filter-category');
+            cats.forEach(c => {
+                const opt = document.createElement('option');
+                opt.value = c.name;
+                opt.textContent = c.name.charAt(0).toUpperCase() + c.name.slice(1);
+                sel.appendChild(opt);
+            });
+        }
+
+        async function loadCities() {
+            const cat = document.getElementById('filter-category').value;
+            const url = cat ? `${API}/api/cities?category=${cat}` : `${API}/api/cities`;
+            const res = await fetch(url);
+            const cities = await res.json();
+            const sel = document.getElementById('filter-city');
+            const current = sel.value;
+            sel.innerHTML = '<option value="">All Cities</option>';
+            cities.forEach(c => {
+                const opt = document.createElement('option');
+                opt.value = c;
+                opt.textContent = c;
+                sel.appendChild(opt);
+            });
+            sel.value = cities.includes(current) ? current : '';
+        }
+
+        async function loadSubCategories() {
+            const cat = document.getElementById('filter-category').value;
+            const city = document.getElementById('filter-city').value;
+            let url = `${API}/api/sub-categories?`;
+            if (cat) url += `category=${cat}&`;
+            if (city) url += `city=${encodeURIComponent(city)}&`;
+            const res = await fetch(url);
+            const subs = await res.json();
+            const sel = document.getElementById('filter-subcat');
+            const current = sel.value;
+            sel.innerHTML = '<option value="">All Sub Categories</option>';
+            subs.forEach(s => {
+                const opt = document.createElement('option');
+                opt.value = s;
+                opt.textContent = s;
+                sel.appendChild(opt);
+            });
+            sel.value = subs.includes(current) ? current : '';
+        }
+
+        async function loadStats() {
+            const res = await fetch(`${API}/api/stats`);
+            const stats = await res.json();
+            document.getElementById('total-badge').textContent = `Total Records: ${stats.total.toLocaleString()}`;
+
+            const bar = document.getElementById('stats-bar');
+            bar.innerHTML = '';
+            stats.by_category.forEach(c => {
+                bar.innerHTML += `
+                    <div class="stat-card">
+                        <span class="label">${c.category}</span>
+                        <span class="value">${c.count.toLocaleString()}</span>
+                    </div>`;
+            });
+            if (stats.by_city.length > 0) {
+                bar.innerHTML += `
+                    <div class="stat-card">
+                        <span class="label">Cities</span>
+                        <span class="value">${stats.by_city.length}</span>
+                    </div>`;
+            }
+        }
+
+        // --- Load places ---
+        async function loadPlaces() {
+            const cat = document.getElementById('filter-category').value;
+            const city = document.getElementById('filter-city').value;
+            const subcat = document.getElementById('filter-subcat').value;
+            const search = document.getElementById('filter-search').value;
+
+            let url = `${API}/api/places?page=${currentPage}&page_size=${PAGE_SIZE}`;
+            if (cat) url += `&category=${cat}`;
+            if (city) url += `&city=${encodeURIComponent(city)}`;
+            if (subcat) url += `&sub_category=${encodeURIComponent(subcat)}`;
+            if (search) url += `&search=${encodeURIComponent(search)}`;
+
+            const tbody = document.getElementById('table-body');
+            tbody.innerHTML = '<tr><td colspan="9" class="loading">Loading...</td></tr>';
+
+            const res = await fetch(url);
+            const result = await res.json();
+
+            document.getElementById('results-info').textContent =
+                `Showing ${result.data.length} of ${result.total.toLocaleString()} results`;
+
+            if (result.data.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="9" class="empty">
+                    <div class="empty-icon">🔍</div>No data found. Try different filters.</td></tr>`;
+                document.getElementById('pagination').innerHTML = '';
+                return;
+            }
+
+            tbody.innerHTML = result.data.map((p, i) => {
+                const num = (currentPage - 1) * PAGE_SIZE + i + 1;
+                const catClass = `cat-${p.category}`;
+                const subCatText = p.sub_category || '-';
+                const subClass = p.sub_category ? `star-badge star-${p.star_rating || 'null'}` : '';
+                const mapLink = p.google_maps_url
+                    ? `<a href="${escapeHtml(p.google_maps_url)}" target="_blank" rel="noopener" class="maps-link">View</a>`
+                    : '-';
+                return `<tr>
+                    <td>${num}</td>
+                    <td class="hotel-name" onclick="openDetailPage(${p.id})">${escapeHtml(p.name)}</td>
+                    <td><span class="category-badge ${catClass}">${escapeHtml(p.category)}</span></td>
+                    <td>${subClass ? `<span class="${subClass}">${escapeHtml(subCatText)}</span>` : escapeHtml(subCatText)}</td>
+                    <td>${escapeHtml(p.city)}</td>
+                    <td>${escapeHtml(p.address || '-')}</td>
+                    <td>${escapeHtml(p.phone || '-')}</td>
+                    <td>${mapLink}</td>
+                    <td><button class="view-btn" onclick="openDetailPage(${p.id})">View</button><button class="edit-btn" onclick="openEditModal(${p.id})">Edit</button></td>
+                </tr>`;
+            }).join('');
+
+            renderPagination(result);
+        }
+
+        function renderPagination(result) {
+            const div = document.getElementById('pagination');
+            if (result.total_pages <= 1) { div.innerHTML = ''; return; }
+            div.innerHTML = `
+                <button onclick="goPage(1)" ${currentPage === 1 ? 'disabled' : ''}>First</button>
+                <button onclick="goPage(${currentPage - 1})" ${currentPage === 1 ? 'disabled' : ''}>&laquo; Prev</button>
+                <span class="page-info">Page ${result.page} of ${result.total_pages}</span>
+                <button onclick="goPage(${currentPage + 1})" ${currentPage >= result.total_pages ? 'disabled' : ''}>Next &raquo;</button>
+                <button onclick="goPage(${result.total_pages})" ${currentPage >= result.total_pages ? 'disabled' : ''}>Last</button>
+            `;
+        }
+
+        function goPage(p) { currentPage = p; loadPlaces(); }
+
+        function escapeHtml(text) {
+            if (!text) return '';
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // --- Event listeners ---
+        document.getElementById('filter-category').addEventListener('change', async () => {
+            currentPage = 1;
+            await loadCities();
+            await loadSubCategories();
+            await loadPlaces();
+        });
+        document.getElementById('filter-city').addEventListener('change', async () => {
+            currentPage = 1;
+            await loadSubCategories();
+            await loadPlaces();
+        });
+        document.getElementById('filter-subcat').addEventListener('change', () => {
+            currentPage = 1;
+            loadPlaces();
+        });
+
+        let searchTimer;
+        document.getElementById('filter-search').addEventListener('input', () => {
+            clearTimeout(searchTimer);
+            searchTimer = setTimeout(() => { currentPage = 1; loadPlaces(); }, 400);
+        });
+
+        // --- Edit modal ---
+        async function openEditModal(id) {
+            const res = await fetch(`${API}/api/places/${id}`);
+            if (!res.ok) { alert('Failed to load record'); return; }
+            const p = await res.json();
+
+            document.getElementById('edit-id').value = p.id;
+            document.getElementById('edit-name').value = p.name || '';
+            document.getElementById('edit-address').value = p.address || '';
+            document.getElementById('edit-phone').value = p.phone || '';
+            document.getElementById('edit-city').value = p.city || '';
+            document.getElementById('edit-subcategory').value = p.sub_category || '';
+            document.getElementById('edit-star-rating').value = p.star_rating != null ? p.star_rating : '';
+            document.getElementById('edit-maps-url').value = p.google_maps_url || '';
+
+            document.getElementById('edit-modal').classList.add('active');
+        }
+
+        function closeEditModal() {
+            document.getElementById('edit-modal').classList.remove('active');
+        }
+
+        // Close modal on overlay click
+        document.getElementById('edit-modal').addEventListener('click', (e) => {
+            if (e.target === e.currentTarget) closeEditModal();
+        });
+
+        async function saveEdit() {
+            const btn = document.getElementById('btn-save');
+            btn.disabled = true;
+            btn.textContent = 'Saving...';
+            try {
+                const id = document.getElementById('edit-id').value;
+                const body = {
+                    name: document.getElementById('edit-name').value || null,
+                    address: document.getElementById('edit-address').value || null,
+                    phone: document.getElementById('edit-phone').value || null,
+                    city: document.getElementById('edit-city').value || null,
+                    sub_category: document.getElementById('edit-subcategory').value || null,
+                    star_rating: document.getElementById('edit-star-rating').value ? parseInt(document.getElementById('edit-star-rating').value) : null,
+                    google_maps_url: document.getElementById('edit-maps-url').value || null,
+                };
+
+                const res = await fetch(`${API}/api/places/${id}`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(body),
+                });
+                if (!res.ok) {
+                    const err = await res.json();
+                    throw new Error(err.detail || 'Update failed');
+                }
+                closeEditModal();
+                // Refresh detail page if it's open for this record
+                if (currentDetailId === parseInt(id)) {
+                    await openDetailPage(parseInt(id));
+                }
+                await loadPlaces();
+            } catch (e) {
+                alert('Failed to save: ' + e.message);
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Save Changes';
+            }
+        }
+
+        // --- Detail page ---
+        let currentDetailId = null;
+
+        async function openDetailPage(id) {
+            currentDetailId = id;
+
+            // Fetch place + versions in parallel
+            const [placeRes, versionsRes] = await Promise.all([
+                fetch(`${API}/api/places/${id}`),
+                fetch(`${API}/api/places/${id}/versions`),
+            ]);
+
+            if (!placeRes.ok) { alert('Failed to load record'); return; }
+            const place = await placeRes.json();
+            const versions = versionsRes.ok ? await versionsRes.json() : [];
+
+            // Hide list, show detail
+            document.querySelector('.stats-bar').style.display = 'none';
+            document.querySelector('.filters').style.display = 'none';
+            document.querySelector('.content').style.display = 'none';
+            document.getElementById('detail-page').classList.add('active');
+
+            // Fill detail
+            document.getElementById('detail-title').textContent = place.name;
+            const grid = document.getElementById('detail-grid');
+            const mapsLink = place.google_maps_url
+                ? `<a href="${escapeHtml(place.google_maps_url)}" target="_blank" rel="noopener">Open in Google Maps</a>`
+                : '-';
+            grid.innerHTML = `
+                <div class="detail-field">
+                    <div class="field-label">Category</div>
+                    <div class="field-value">${escapeHtml(place.category)}</div>
+                </div>
+                <div class="detail-field">
+                    <div class="field-label">Sub Category</div>
+                    <div class="field-value">${escapeHtml(place.sub_category || '-')}</div>
+                </div>
+                <div class="detail-field">
+                    <div class="field-label">City</div>
+                    <div class="field-value">${escapeHtml(place.city)}</div>
+                </div>
+                <div class="detail-field">
+                    <div class="field-label">Star Rating</div>
+                    <div class="field-value">${place.star_rating != null ? place.star_rating + ' Star' : '-'}</div>
+                </div>
+                <div class="detail-field">
+                    <div class="field-label">Address</div>
+                    <div class="field-value">${escapeHtml(place.address || '-')}</div>
+                </div>
+                <div class="detail-field">
+                    <div class="field-label">Phone</div>
+                    <div class="field-value">${escapeHtml(place.phone || '-')}</div>
+                </div>
+                <div class="detail-field">
+                    <div class="field-label">Google Maps</div>
+                    <div class="field-value">${mapsLink}</div>
+                </div>
+                <div class="detail-field">
+                    <div class="field-label">Scraped At</div>
+                    <div class="field-value">${place.scraped_at ? new Date(place.scraped_at).toLocaleString() : '-'}</div>
+                </div>
+            `;
+
+            // Fill version history
+            const vContent = document.getElementById('version-content');
+            if (versions.length === 0) {
+                vContent.innerHTML = '<div class="version-empty">No edits have been made to this record yet.</div>';
+            } else {
+                vContent.innerHTML = `
+                    <table class="version-table">
+                        <thead>
+                            <tr>
+                                <th>Version</th>
+                                <th>Name</th>
+                                <th>Address</th>
+                                <th>Phone</th>
+                                <th>City</th>
+                                <th>Sub Category</th>
+                                <th>Star Rating</th>
+                                <th>Changed At</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${versions.map(v => `<tr>
+                                <td><span class="version-num">v${v.version}</span></td>
+                                <td>${escapeHtml(v.name || '-')}</td>
+                                <td>${escapeHtml(v.address || '-')}</td>
+                                <td>${escapeHtml(v.phone || '-')}</td>
+                                <td>${escapeHtml(v.city || '-')}</td>
+                                <td>${escapeHtml(v.sub_category || '-')}</td>
+                                <td>${v.star_rating != null ? v.star_rating : '-'}</td>
+                                <td>${v.changed_at ? new Date(v.changed_at).toLocaleString() : '-'}</td>
+                            </tr>`).join('')}
+                        </tbody>
+                    </table>
+                `;
+            }
+        }
+
+        function closeDetailPage() {
+            currentDetailId = null;
+            document.getElementById('detail-page').classList.remove('active');
+            document.querySelector('.stats-bar').style.display = '';
+            document.querySelector('.filters').style.display = '';
+            document.querySelector('.content').style.display = '';
+        }
+
+        async function downloadPdf() {
+            const btn = document.getElementById('btn-download-pdf');
+            btn.disabled = true;
+            btn.textContent = '⏳ Generating...';
+            try {
+                const cat = document.getElementById('filter-category').value;
+                const city = document.getElementById('filter-city').value;
+                const subcat = document.getElementById('filter-subcat').value;
+                const search = document.getElementById('filter-search').value;
+
+                let url = `${API}/api/places/download-pdf?`;
+                if (cat) url += `category=${encodeURIComponent(cat)}&`;
+                if (city) url += `city=${encodeURIComponent(city)}&`;
+                if (subcat) url += `sub_category=${encodeURIComponent(subcat)}&`;
+                if (search) url += `search=${encodeURIComponent(search)}&`;
+
+                const res = await fetch(url);
+                if (!res.ok) throw new Error('PDF generation failed');
+                const blob = await res.blob();
+                const a = document.createElement('a');
+                a.href = URL.createObjectURL(blob);
+                const disposition = res.headers.get('Content-Disposition') || '';
+                const match = disposition.match(/filename="(.+)"/);
+                a.download = match ? match[1] : 'places.pdf';
+                document.body.appendChild(a);
+                a.click();
+                a.remove();
+                URL.revokeObjectURL(a.href);
+            } catch (e) {
+                alert('Failed to download PDF: ' + e.message);
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = '📄 Download PDF';
+            }
+        }
+
+        init();
+    </script>
+</body>
+</html>

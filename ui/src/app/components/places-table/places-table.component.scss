@@ -1,0 +1,8 @@
+// All table, badge, pagination, state-msg, cell, map-link, sort, responsive
+// styles are in global styles.scss — only component-specific overrides here.
+
+.table-section { margin-top: 4px; }
+
+.map-link mat-icon {
+  vertical-align: middle;
+}

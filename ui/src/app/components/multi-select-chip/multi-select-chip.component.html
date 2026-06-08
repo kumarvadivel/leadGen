@@ -1,0 +1,47 @@
+<div class="ms-container">
+  @if (label) {
+    <label class="ms-label">{{ label }}</label>
+  }
+  <div class="ms-trigger" (click)="toggleDropdown()" [class.open]="isOpen()">
+    @if (_selected().length > 0) {
+      <div class="ms-chips">
+        <mat-chip-set>
+          @for (item of _selected(); track item) {
+            <mat-chip (removed)="removeChip(item)">
+              {{ item }}
+              <button matChipRemove>
+                <mat-icon>cancel</mat-icon>
+              </button>
+            </mat-chip>
+          }
+        </mat-chip-set>
+      </div>
+    } @else {
+      <span class="ms-placeholder">{{ placeholder }}</span>
+    }
+    <mat-icon class="ms-arrow">{{ isOpen() ? 'expand_less' : 'expand_more' }}</mat-icon>
+  </div>
+
+  @if (isOpen()) {
+    <div class="ms-dropdown">
+      <div class="ms-search">
+        <mat-icon>search</mat-icon>
+        <input type="text" placeholder="Search..."
+               [ngModel]="searchText()"
+               (ngModelChange)="searchText.set($event)"
+               (click)="$event.stopPropagation()">
+      </div>
+      <div class="ms-options">
+        @for (opt of filteredOptions(); track opt) {
+          <label class="ms-option" (click)="$event.stopPropagation()">
+            <input type="checkbox" [checked]="isChecked(opt)" (change)="toggleOption(opt)">
+            <span>{{ opt }}</span>
+          </label>
+        }
+        @if (filteredOptions().length === 0) {
+          <div class="ms-empty">No matches</div>
+        }
+      </div>
+    </div>
+  }
+</div>

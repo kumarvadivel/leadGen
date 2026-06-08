@@ -1,0 +1,78 @@
+<div class="content-wrapper">
+  <!-- Page Header -->
+  <div class="page-header">
+    <div class="page-header-left">
+      <mat-icon class="page-icon">{{ icon() }}</mat-icon>
+      <div>
+        <h1>{{ title() }}</h1>
+        <p class="page-subtitle">{{ filteredRows().length }} records</p>
+      </div>
+    </div>
+    <div class="page-header-right">
+      <mat-form-field appearance="outline" class="search-field">
+        <mat-icon matPrefix>search</mat-icon>
+        <input matInput placeholder="Search..." [ngModel]="searchTerm()" (ngModelChange)="searchTerm.set($event)">
+      </mat-form-field>
+      <button mat-flat-button color="primary" (click)="openCreateDialog()">
+        <mat-icon>add</mat-icon>
+        Add {{ title() === 'Sub Categories' ? 'Sub Category' : title().slice(0, -1) | lowercase }}
+      </button>
+    </div>
+  </div>
+
+  <!-- Table -->
+  @if (loading()) {
+    <div class="state-msg"><span class="inline-spinner"></span> Loading...</div>
+  } @else if (filteredRows().length === 0) {
+    <div class="state-msg">No {{ title() | lowercase }} found</div>
+  } @else {
+    <div class="table-wrapper">
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th class="col-num">#</th>
+              <th>Name</th>
+              @if (parentLabel()) {
+                <th>{{ parentLabel() }}</th>
+              }
+              <th>Linked Places</th>
+              @if (entityType() === 'states') {
+                <th>Cities</th>
+              }
+              <th class="cell-actions">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of filteredRows(); track row.id; let i = $index) {
+              <tr>
+                <td class="col-num">{{ i + 1 }}</td>
+                <td class="cell-name">{{ row.name }}</td>
+                @if (parentLabel()) {
+                  <td>{{ row.parentName }}</td>
+                }
+                <td>
+                  <span class="count-badge">{{ row.placeCount }}</span>
+                </td>
+                @if (entityType() === 'states') {
+                  <td>
+                    <span class="count-badge">{{ row.extraInfo }}</span>
+                  </td>
+                }
+                <td class="cell-actions">
+                  <button mat-icon-button matTooltip="Edit" (click)="openEditDialog(row)">
+                    <mat-icon>edit</mat-icon>
+                  </button>
+                  <button mat-icon-button matTooltip="Delete" (click)="confirmDelete(row)"
+                          [disabled]="row.placeCount > 0">
+                    <mat-icon>delete</mat-icon>
+                  </button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  }
+</div>

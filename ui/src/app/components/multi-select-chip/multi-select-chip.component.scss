@@ -1,0 +1,122 @@
+.ms-container { position: relative; min-width: 200px; }
+
+.ms-label {
+  display: block;
+  font-size: 11px;
+  color: var(--text-secondary);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin-bottom: 6px;
+}
+
+.ms-trigger {
+  display: flex;
+  align-items: center;
+  min-height: 48px;
+  padding: 6px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  background: var(--bg-card);
+  gap: 8px;
+  transition: border-color 0.2s, box-shadow 0.2s;
+
+  &:hover { border-color: var(--primary); }
+  &.open {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.12);
+  }
+}
+
+.ms-chips {
+  flex: 1;
+  min-width: 0;
+  ::ng-deep .mat-mdc-chip-set { gap: 4px; }
+}
+
+.ms-placeholder {
+  flex: 1;
+  color: var(--text-hint);
+  font-size: 14px;
+}
+
+.ms-arrow {
+  color: var(--text-hint);
+  font-size: 20px !important;
+  width: 20px !important;
+  height: 20px !important;
+  flex-shrink: 0;
+}
+
+.ms-dropdown {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-lg);
+  z-index: 100;
+  max-height: 280px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.ms-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--border-light);
+
+  mat-icon {
+    font-size: 18px; width: 18px; height: 18px;
+    color: var(--text-hint);
+  }
+  input {
+    flex: 1;
+    border: none;
+    outline: none;
+    font-size: 13px;
+    font-family: inherit;
+  }
+}
+
+.ms-options {
+  overflow-y: auto;
+  padding: 4px 0;
+}
+
+.ms-option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 16px;
+  cursor: pointer;
+  font-size: 14px;
+  transition: background 0.15s;
+
+  &:hover { background: var(--bg-hover); }
+
+  input[type="checkbox"] {
+    accent-color: var(--primary);
+    width: 16px; height: 16px;
+    flex-shrink: 0;
+  }
+
+  span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+.ms-empty {
+  padding: 20px;
+  text-align: center;
+  color: var(--text-hint);
+  font-size: 14px;
+}

@@ -1,0 +1,1080 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Master Data Dashboard</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #f0f2f5; color: #333; }
+
+        .header {
+            background: linear-gradient(135deg, #1a73e8, #0d47a1);
+            color: white; padding: 20px 40px;
+            display: flex; justify-content: space-between; align-items: center;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+        }
+        .header h1 { font-size: 24px; font-weight: 600; }
+
+        .stats-bar {
+            display: flex; gap: 20px; padding: 20px 40px; flex-wrap: wrap;
+        }
+        .stat-card {
+            background: white; border-radius: 12px; padding: 20px 28px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08); min-width: 180px;
+            display: flex; flex-direction: column; gap: 6px;
+        }
+        .stat-card .label { font-size: 13px; color: #666; text-transform: uppercase; letter-spacing: 0.5px; }
+        .stat-card .value { font-size: 28px; font-weight: 700; color: #1a73e8; }
+
+        /* Filter bar */
+        .filter-bar {
+            background: white; margin: 0 40px; border-radius: 12px; padding: 20px 24px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08); margin-bottom: 16px;
+        }
+        .filter-bar-header {
+            display: flex; align-items: center; gap: 16px; margin-bottom: 16px; flex-wrap: wrap;
+        }
+        .filter-mode-select {
+            padding: 8px 14px; border: 2px solid #1a73e8; border-radius: 8px;
+            font-size: 13px; font-weight: 600; color: #1a73e8; background: #e8f0fe; cursor: pointer;
+        }
+        .filter-actions { margin-left: auto; display: flex; gap: 8px; flex-wrap: wrap; }
+        .filter-actions button {
+            padding: 7px 14px; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer;
+            border: 1px solid #ddd; background: white; transition: all 0.2s;
+        }
+        .filter-actions button:hover { background: #f5f5f5; }
+
+        .filters-row {
+            display: flex; gap: 16px; flex-wrap: wrap; align-items: flex-start;
+        }
+        .filter-group { display: flex; flex-direction: column; gap: 4px; }
+        .filter-group label { font-size: 11px; color: #666; font-weight: 600; text-transform: uppercase; }
+        .filter-group select, .filter-group input {
+            padding: 9px 12px; border: 1px solid #ddd; border-radius: 8px;
+            font-size: 13px; min-width: 170px; background: white; transition: border-color 0.2s;
+        }
+        .filter-group select:focus, .filter-group input:focus {
+            outline: none; border-color: #1a73e8; box-shadow: 0 0 0 3px rgba(26,115,232,0.1);
+        }
+
+        /* Multi-select dropdown */
+        .multi-select { position: relative; min-width: 200px; }
+        .multi-select-trigger {
+            padding: 9px 12px; border: 1px solid #ddd; border-radius: 8px;
+            font-size: 13px; background: white; cursor: pointer; min-height: 38px;
+            display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+            transition: border-color 0.2s;
+        }
+        .multi-select-trigger:focus-within { border-color: #1a73e8; box-shadow: 0 0 0 3px rgba(26,115,232,0.1); }
+        .multi-select-trigger .placeholder { color: #999; }
+        .ms-tag {
+            display: inline-flex; align-items: center; gap: 4px;
+            background: #e8f0fe; color: #1a73e8; padding: 2px 8px; border-radius: 4px;
+            font-size: 11px; font-weight: 600;
+        }
+        .ms-tag .ms-remove { cursor: pointer; font-size: 14px; line-height: 1; }
+        .ms-tag .ms-remove:hover { color: #c62828; }
+        .multi-select-dropdown {
+            display: none; position: absolute; top: 100%; left: 0; right: 0;
+            background: white; border: 1px solid #ddd; border-radius: 8px;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.12); z-index: 100;
+            max-height: 250px; overflow-y: auto; margin-top: 4px;
+        }
+        .multi-select-dropdown.open { display: block; }
+        .ms-search {
+            width: 100%; padding: 8px 12px; border: none; border-bottom: 1px solid #eee;
+            font-size: 13px; outline: none;
+        }
+        .ms-option {
+            padding: 8px 12px; cursor: pointer; font-size: 13px;
+            display: flex; align-items: center; gap: 8px;
+        }
+        .ms-option:hover { background: #f5f7fa; }
+        .ms-option input[type="checkbox"] { accent-color: #1a73e8; }
+        .ms-option.hidden { display: none; }
+
+        /* Saved filters */
+        .saved-filters-bar {
+            display: flex; gap: 8px; padding: 0 40px 12px; flex-wrap: wrap; align-items: center;
+        }
+        .saved-filter-chip {
+            display: inline-flex; align-items: center; gap: 6px;
+            padding: 6px 14px; border-radius: 20px; font-size: 12px; font-weight: 600;
+            background: #e8f0fe; color: #1a73e8; cursor: pointer; border: 1px solid transparent;
+            transition: all 0.2s;
+        }
+        .saved-filter-chip:hover { background: #d2e3fc; }
+        .saved-filter-chip .chip-remove {
+            font-size: 14px; cursor: pointer; color: #666; line-height: 1;
+        }
+        .saved-filter-chip .chip-remove:hover { color: #c62828; }
+        .saved-filters-label { font-size: 12px; color: #999; font-weight: 600; text-transform: uppercase; }
+
+        .content { padding: 0 40px 40px; }
+        .results-info {
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 12px 0; color: #666; font-size: 14px;
+        }
+
+        .table-container {
+            background: white; border-radius: 12px; overflow: hidden;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+        }
+        table { width: 100%; border-collapse: collapse; }
+        thead th {
+            background: #f8f9fa; padding: 14px 16px; text-align: left;
+            font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px;
+            color: #666; border-bottom: 2px solid #e0e0e0; position: sticky; top: 0;
+        }
+        tbody td {
+            padding: 14px 16px; border-bottom: 1px solid #f0f0f0; font-size: 14px;
+        }
+        tbody tr:hover { background: #f8f9ff; }
+        .hotel-name { font-weight: 600; color: #1a73e8; cursor: pointer; }
+        .hotel-name:hover { text-decoration: underline; }
+        .star-badge {
+            display: inline-block; padding: 3px 10px; border-radius: 12px;
+            font-size: 12px; font-weight: 600;
+        }
+        .star-5 { background: #fff3e0; color: #e65100; }
+        .star-4 { background: #e8f5e9; color: #2e7d32; }
+        .star-3 { background: #e3f2fd; color: #1565c0; }
+        .star-2 { background: #f3e5f5; color: #7b1fa2; }
+        .star-null { background: #f5f5f5; color: #999; }
+
+        .category-badge {
+            display: inline-block; padding: 3px 10px; border-radius: 12px;
+            font-size: 12px; font-weight: 600; text-transform: capitalize;
+        }
+        .cat-hotels { background: #fce4ec; color: #c62828; }
+        .cat-schools { background: #e8eaf6; color: #283593; }
+        .cat-colleges { background: #e0f7fa; color: #00695c; }
+        .cat-hospitals { background: #fff3e0; color: #e65100; }
+        .cat-banks { background: #f1f8e9; color: #33691e; }
+
+        .pagination {
+            display: flex; gap: 8px; justify-content: center; padding: 20px; align-items: center;
+        }
+        .pagination button {
+            padding: 8px 16px; border: 1px solid #ddd; border-radius: 8px;
+            background: white; cursor: pointer; font-size: 14px; transition: all 0.2s;
+        }
+        .pagination button:hover:not(:disabled) { background: #1a73e8; color: white; border-color: #1a73e8; }
+        .pagination button:disabled { opacity: 0.4; cursor: not-allowed; }
+        .pagination .page-info { font-size: 14px; color: #666; }
+
+        .maps-link { color: #1a73e8; text-decoration: none; font-size: 13px; }
+        .maps-link:hover { text-decoration: underline; }
+
+        .loading { text-align: center; padding: 60px; color: #666; font-size: 16px; }
+        .empty { text-align: center; padding: 60px; color: #999; }
+        .empty-icon { font-size: 48px; margin-bottom: 12px; }
+
+        .download-btn {
+            padding: 8px 16px; background: #e53935; color: white;
+            border: none; border-radius: 8px; cursor: pointer;
+            font-size: 13px; font-weight: 600; display: flex; align-items: center; gap: 6px;
+            transition: background 0.2s;
+        }
+        .download-btn:hover { background: #c62828; }
+        .download-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+        .edit-btn {
+            padding: 5px 12px; background: #1a73e8; color: white;
+            border: none; border-radius: 6px; cursor: pointer;
+            font-size: 12px; font-weight: 600; transition: background 0.2s;
+        }
+        .edit-btn:hover { background: #1558b0; }
+        .view-btn {
+            padding: 5px 12px; background: #43a047; color: white;
+            border: none; border-radius: 6px; cursor: pointer;
+            font-size: 12px; font-weight: 600; transition: background 0.2s;
+            margin-right: 6px;
+        }
+        .view-btn:hover { background: #2e7d32; }
+
+        /* Modal */
+        .modal-overlay {
+            display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.5); z-index: 1000; justify-content: center; align-items: center;
+        }
+        .modal-overlay.active { display: flex; }
+        .modal {
+            background: white; border-radius: 16px; padding: 32px; width: 520px; max-width: 90vw;
+            max-height: 90vh; overflow-y: auto; box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+        .modal h2 { margin-bottom: 20px; font-size: 20px; color: #1a73e8; }
+        .modal .form-group { margin-bottom: 16px; }
+        .modal .form-group label {
+            display: block; font-size: 12px; color: #666; font-weight: 600;
+            text-transform: uppercase; margin-bottom: 4px;
+        }
+        .modal .form-group input, .modal .form-group select {
+            width: 100%; padding: 10px 14px; border: 1px solid #ddd; border-radius: 8px;
+            font-size: 14px; transition: border-color 0.2s;
+        }
+        .modal .form-group input:focus, .modal .form-group select:focus {
+            outline: none; border-color: #1a73e8; box-shadow: 0 0 0 3px rgba(26,115,232,0.1);
+        }
+        .modal-actions {
+            display: flex; gap: 12px; justify-content: flex-end; margin-top: 24px;
+        }
+        .btn-cancel {
+            padding: 10px 24px; border: 1px solid #ddd; border-radius: 8px;
+            background: white; cursor: pointer; font-size: 14px; font-weight: 600;
+        }
+        .btn-cancel:hover { background: #f5f5f5; }
+        .btn-save {
+            padding: 10px 24px; border: none; border-radius: 8px;
+            background: #1a73e8; color: white; cursor: pointer; font-size: 14px; font-weight: 600;
+        }
+        .btn-save:hover { background: #1558b0; }
+        .btn-save:disabled { opacity: 0.5; cursor: not-allowed; }
+
+        .save-modal { width: 380px; }
+        .save-modal input { width: 100%; padding: 10px 14px; border: 1px solid #ddd; border-radius: 8px; font-size: 14px; }
+
+        /* Detail page */
+        .detail-page { display: none; padding: 0 40px 40px; }
+        .detail-page.active { display: block; }
+        .detail-header {
+            display: flex; align-items: center; justify-content: space-between;
+            margin-bottom: 24px;
+        }
+        .detail-back {
+            display: inline-flex; align-items: center; gap: 6px;
+            color: #1a73e8; cursor: pointer; font-size: 14px; font-weight: 600;
+            border: none; background: none; padding: 8px 0;
+        }
+        .detail-back:hover { text-decoration: underline; }
+
+        .detail-hero {
+            background: linear-gradient(135deg, #1a73e8, #0d47a1);
+            border-radius: 16px; padding: 32px 40px; color: white; margin-bottom: 24px;
+            box-shadow: 0 4px 16px rgba(26,115,232,0.3);
+        }
+        .detail-hero h2 { font-size: 26px; font-weight: 700; margin-bottom: 8px; }
+        .detail-hero-meta { display: flex; gap: 20px; font-size: 14px; opacity: 0.9; flex-wrap: wrap; }
+
+        .detail-body { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-bottom: 24px; }
+        .detail-card {
+            background: white; border-radius: 12px; padding: 28px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+        }
+        .detail-card h3 {
+            font-size: 15px; color: #666; text-transform: uppercase;
+            letter-spacing: 0.5px; margin-bottom: 16px; padding-bottom: 10px;
+            border-bottom: 2px solid #f0f0f0;
+        }
+        .detail-info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+        .detail-field .field-label {
+            font-size: 11px; color: #999; text-transform: uppercase;
+            letter-spacing: 0.5px; margin-bottom: 4px; font-weight: 600;
+        }
+        .detail-field .field-value {
+            font-size: 15px; color: #333; word-break: break-word; line-height: 1.5;
+        }
+        .detail-field .field-value a { color: #1a73e8; text-decoration: none; }
+        .detail-field .field-value a:hover { text-decoration: underline; }
+
+        /* Tabs */
+        .detail-tabs {
+            display: flex; gap: 0; background: white;
+            border-radius: 12px 12px 0 0; overflow: hidden;
+        }
+        .detail-tab {
+            padding: 14px 24px; font-size: 14px; font-weight: 600; cursor: pointer;
+            border: none; background: #f8f9fa; color: #666;
+            border-bottom: 3px solid transparent; transition: all 0.2s;
+        }
+        .detail-tab:hover { background: #eee; }
+        .detail-tab.active { background: white; color: #1a73e8; border-bottom-color: #1a73e8; }
+        .tab-panel {
+            display: none; background: white; border-radius: 0 0 12px 12px;
+            padding: 24px; box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+        }
+        .tab-panel.active { display: block; }
+
+        .version-empty, .audit-empty { color: #999; font-size: 14px; padding: 20px 0; text-align: center; }
+        .version-table, .audit-table { width: 100%; border-collapse: collapse; }
+        .version-table th, .audit-table th {
+            background: #f8f9fa; padding: 10px 14px; text-align: left;
+            font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px;
+            color: #666; border-bottom: 2px solid #e0e0e0;
+        }
+        .version-table td, .audit-table td {
+            padding: 10px 14px; border-bottom: 1px solid #f0f0f0; font-size: 13px;
+        }
+        .version-table tr:hover, .audit-table tr:hover { background: #f8f9ff; }
+        .version-num {
+            display: inline-block; background: #e3f2fd; color: #1565c0;
+            padding: 2px 10px; border-radius: 10px; font-weight: 600; font-size: 12px;
+        }
+        .audit-action {
+            display: inline-block; background: #fff3e0; color: #e65100;
+            padding: 2px 10px; border-radius: 10px; font-weight: 600; font-size: 11px;
+            text-transform: uppercase;
+        }
+        .audit-field {
+            display: inline-block; background: #f3e5f5; color: #7b1fa2;
+            padding: 2px 8px; border-radius: 6px; font-size: 11px; font-weight: 600;
+        }
+        .audit-value-old { color: #c62828; text-decoration: line-through; }
+        .audit-value-new { color: #2e7d32; font-weight: 600; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>📍 Master Data Dashboard</h1>
+        <div id="total-badge" style="font-size:14px; opacity:0.8;"></div>
+    </div>
+
+    <div class="stats-bar" id="stats-bar"></div>
+
+    <!-- Filter bar -->
+    <div class="filter-bar" id="filter-bar">
+        <div class="filter-bar-header">
+            <select class="filter-mode-select" id="filter-mode" onchange="switchFilterMode()">
+                <option value="normal">Normal Filter</option>
+                <option value="advanced">Advanced Filter</option>
+            </select>
+            <div class="filter-actions">
+                <button onclick="resetFilters()">Reset</button>
+                <button onclick="openSaveFilterModal()">💾 Save Filter</button>
+                <button class="download-btn" id="btn-download-pdf" onclick="downloadPdf()">📄 PDF</button>
+            </div>
+        </div>
+
+        <!-- Normal filters -->
+        <div class="filters-row" id="normal-filters">
+            <div class="filter-group">
+                <label>Category</label>
+                <select id="filter-category"><option value="">All Categories</option></select>
+            </div>
+            <div class="filter-group">
+                <label>City</label>
+                <select id="filter-city"><option value="">All Cities</option></select>
+            </div>
+            <div class="filter-group">
+                <label>Sub Category</label>
+                <select id="filter-subcat"><option value="">All Sub Categories</option></select>
+            </div>
+            <div class="filter-group">
+                <label>Search</label>
+                <input type="text" id="filter-search" placeholder="Search name or address..." />
+            </div>
+        </div>
+
+        <!-- Advanced filters (multi-select) -->
+        <div class="filters-row" id="advanced-filters" style="display:none;">
+            <div class="filter-group">
+                <label>Categories</label>
+                <div class="multi-select" id="ms-categories"></div>
+            </div>
+            <div class="filter-group">
+                <label>Cities</label>
+                <div class="multi-select" id="ms-cities"></div>
+            </div>
+            <div class="filter-group">
+                <label>Sub Categories</label>
+                <div class="multi-select" id="ms-subcategories"></div>
+            </div>
+            <div class="filter-group">
+                <label>Search</label>
+                <input type="text" id="filter-search-adv" placeholder="Search name or address..." />
+            </div>
+        </div>
+    </div>
+
+    <!-- Saved filters bar -->
+    <div class="saved-filters-bar" id="saved-filters-bar"></div>
+
+    <div class="content" id="list-content">
+        <div class="results-info" id="results-info"></div>
+        <div class="table-container">
+            <table>
+                <thead>
+                    <tr>
+                        <th>#</th><th>Name</th><th>Category</th><th>Sub Category</th>
+                        <th>City</th><th>Address</th><th>Phone</th><th>Map</th><th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="table-body">
+                    <tr><td colspan="9" class="loading">Loading...</td></tr>
+                </tbody>
+            </table>
+        </div>
+        <div class="pagination" id="pagination"></div>
+    </div>
+
+    <!-- Detail Page -->
+    <div class="detail-page" id="detail-page">
+        <div class="detail-header">
+            <button class="detail-back" onclick="closeDetailPage()">&#8592; Back to list</button>
+            <div>
+                <button class="edit-btn" id="detail-edit-btn" style="padding:8px 20px;font-size:14px;">✏️ Edit</button>
+            </div>
+        </div>
+        <div class="detail-hero" id="detail-hero"></div>
+        <div class="detail-body">
+            <div class="detail-card">
+                <h3>📍 Location Info</h3>
+                <div class="detail-info-grid" id="detail-location"></div>
+            </div>
+            <div class="detail-card">
+                <h3>📞 Contact &amp; Links</h3>
+                <div class="detail-info-grid" id="detail-contact"></div>
+            </div>
+        </div>
+        <div>
+            <div class="detail-tabs">
+                <button class="detail-tab active" onclick="switchTab('versions')">📋 Version History</button>
+                <button class="detail-tab" onclick="switchTab('audit')">📝 Audit Log</button>
+            </div>
+            <div class="tab-panel active" id="tab-versions"></div>
+            <div class="tab-panel" id="tab-audit"></div>
+        </div>
+    </div>
+
+    <!-- Edit modal -->
+    <div class="modal-overlay" id="edit-modal">
+        <div class="modal">
+            <h2>✏️ Edit Record</h2>
+            <input type="hidden" id="edit-id">
+            <div class="form-group"><label>Name</label><input type="text" id="edit-name"></div>
+            <div class="form-group"><label>Address</label><input type="text" id="edit-address"></div>
+            <div class="form-group"><label>Phone</label><input type="text" id="edit-phone"></div>
+            <div class="form-group"><label>City</label><input type="text" id="edit-city"></div>
+            <div class="form-group"><label>Sub Category</label><input type="text" id="edit-subcategory"></div>
+            <div class="form-group"><label>Star Rating</label>
+                <select id="edit-star-rating">
+                    <option value="">None</option>
+                    <option value="5">5 Star</option><option value="4">4 Star</option>
+                    <option value="3">3 Star</option><option value="2">2 Star</option>
+                </select>
+            </div>
+            <div class="form-group"><label>Google Maps URL</label><input type="text" id="edit-maps-url"></div>
+            <div class="modal-actions">
+                <button class="btn-cancel" onclick="closeEditModal()">Cancel</button>
+                <button class="btn-save" id="btn-save" onclick="saveEdit()">Save Changes</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Save filter modal -->
+    <div class="modal-overlay" id="save-filter-modal">
+        <div class="modal save-modal">
+            <h2>💾 Save Current Filter</h2>
+            <div class="form-group">
+                <label>Filter Name</label>
+                <input type="text" id="save-filter-name" placeholder="e.g. Hotels in Chennai">
+            </div>
+            <div class="modal-actions">
+                <button class="btn-cancel" onclick="closeSaveFilterModal()">Cancel</button>
+                <button class="btn-save" onclick="saveFilterToStorage()">Save</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API = `http://${window.location.hostname}:8000`;
+        let currentPage = 1;
+        const PAGE_SIZE = 50;
+        let currentDetailId = null;
+        let allCategories = [];
+        let allCities = [];
+        let allSubCategories = [];
+
+        // Multi-select state
+        const msState = { categories: [], cities: [], subcategories: [] };
+
+        // ======================== INIT ========================
+        async function init() {
+            renderSavedFilters();
+            await Promise.all([loadCategoriesData(), loadStats()]);
+            await loadCitiesData();
+            await loadSubCategoriesData();
+            buildMultiSelects();
+            await loadPlaces();
+        }
+
+        // ======================== DATA LOADERS ========================
+        async function loadCategoriesData() {
+            const res = await fetch(`${API}/api/categories`);
+            allCategories = await res.json();
+            const sel = document.getElementById('filter-category');
+            sel.innerHTML = '<option value="">All Categories</option>';
+            allCategories.forEach(c => {
+                const opt = document.createElement('option');
+                opt.value = c.name;
+                opt.textContent = c.name.charAt(0).toUpperCase() + c.name.slice(1);
+                sel.appendChild(opt);
+            });
+        }
+
+        async function loadCitiesData() {
+            const cat = document.getElementById('filter-category').value;
+            const url = cat ? `${API}/api/cities?category=${cat}` : `${API}/api/cities`;
+            const res = await fetch(url);
+            allCities = await res.json();
+            const sel = document.getElementById('filter-city');
+            const current = sel.value;
+            sel.innerHTML = '<option value="">All Cities</option>';
+            allCities.forEach(c => {
+                const opt = document.createElement('option');
+                opt.value = c; opt.textContent = c;
+                sel.appendChild(opt);
+            });
+            sel.value = allCities.includes(current) ? current : '';
+            rebuildMultiSelect('cities', allCities);
+        }
+
+        async function loadSubCategoriesData() {
+            const cat = document.getElementById('filter-category').value;
+            const city = document.getElementById('filter-city').value;
+            let url = `${API}/api/sub-categories?`;
+            if (cat) url += `category=${cat}&`;
+            if (city) url += `city=${encodeURIComponent(city)}&`;
+            const res = await fetch(url);
+            allSubCategories = await res.json();
+            const sel = document.getElementById('filter-subcat');
+            const current = sel.value;
+            sel.innerHTML = '<option value="">All Sub Categories</option>';
+            allSubCategories.forEach(s => {
+                const opt = document.createElement('option');
+                opt.value = s; opt.textContent = s;
+                sel.appendChild(opt);
+            });
+            sel.value = allSubCategories.includes(current) ? current : '';
+            rebuildMultiSelect('subcategories', allSubCategories);
+        }
+
+        async function loadStats() {
+            const res = await fetch(`${API}/api/stats`);
+            const stats = await res.json();
+            document.getElementById('total-badge').textContent = `Total Records: ${stats.total.toLocaleString()}`;
+            const bar = document.getElementById('stats-bar');
+            bar.innerHTML = '';
+            stats.by_category.forEach(c => {
+                bar.innerHTML += `<div class="stat-card"><span class="label">${escapeHtml(c.category)}</span><span class="value">${c.count.toLocaleString()}</span></div>`;
+            });
+            if (stats.by_city.length > 0) {
+                bar.innerHTML += `<div class="stat-card"><span class="label">Cities</span><span class="value">${stats.by_city.length}</span></div>`;
+            }
+        }
+
+        // ======================== MULTI-SELECT COMPONENT ========================
+        function buildMultiSelects() {
+            buildMultiSelect('ms-categories', 'categories', allCategories.map(c => c.name));
+            buildMultiSelect('ms-cities', 'cities', allCities);
+            buildMultiSelect('ms-subcategories', 'subcategories', allSubCategories);
+        }
+
+        function buildMultiSelect(containerId, key, options) {
+            const container = document.getElementById(containerId);
+            container.innerHTML = `
+                <div class="multi-select-trigger" tabindex="0" onclick="toggleMSDropdown('${key}')">
+                    <span class="placeholder">Select...</span>
+                </div>
+                <div class="multi-select-dropdown" id="ms-dd-${key}">
+                    <input type="text" class="ms-search" placeholder="Search..." oninput="filterMSOptions('${key}', this.value)">
+                    <div class="ms-options" id="ms-opts-${key}">
+                        ${options.map(o => `
+                            <label class="ms-option">
+                                <input type="checkbox" value="${escapeAttr(o)}" onchange="toggleMSValue('${key}', this.value, this.checked)">
+                                ${escapeHtml(o)}
+                            </label>
+                        `).join('')}
+                    </div>
+                </div>
+            `;
+        }
+
+        function rebuildMultiSelect(key, options) {
+            const containerId = key === 'categories' ? 'ms-categories' : key === 'cities' ? 'ms-cities' : 'ms-subcategories';
+            msState[key] = msState[key].filter(v => options.includes(v));
+            buildMultiSelect(containerId, key, options);
+            // Re-check previously selected
+            const checkboxes = document.querySelectorAll(`#ms-opts-${key} input[type="checkbox"]`);
+            checkboxes.forEach(cb => { cb.checked = msState[key].includes(cb.value); });
+            renderMSTags(key);
+        }
+
+        function toggleMSDropdown(key) {
+            const dd = document.getElementById(`ms-dd-${key}`);
+            const isOpen = dd.classList.contains('open');
+            document.querySelectorAll('.multi-select-dropdown').forEach(d => d.classList.remove('open'));
+            if (!isOpen) dd.classList.add('open');
+        }
+
+        function filterMSOptions(key, query) {
+            const q = query.toLowerCase();
+            document.querySelectorAll(`#ms-opts-${key} .ms-option`).forEach(opt => {
+                opt.classList.toggle('hidden', !opt.textContent.toLowerCase().includes(q));
+            });
+        }
+
+        function toggleMSValue(key, value, checked) {
+            if (checked && !msState[key].includes(value)) msState[key].push(value);
+            if (!checked) msState[key] = msState[key].filter(v => v !== value);
+            renderMSTags(key);
+            currentPage = 1;
+            loadPlaces();
+        }
+
+        function removeMSValue(key, value) {
+            msState[key] = msState[key].filter(v => v !== value);
+            const opts = document.querySelectorAll(`#ms-opts-${key} input[type="checkbox"]`);
+            opts.forEach(cb => { if (cb.value === value) cb.checked = false; });
+            renderMSTags(key);
+            currentPage = 1;
+            loadPlaces();
+        }
+
+        function renderMSTags(key) {
+            const containerId = key === 'categories' ? 'ms-categories' : key === 'cities' ? 'ms-cities' : 'ms-subcategories';
+            const trigger = document.querySelector(`#${containerId} .multi-select-trigger`);
+            if (msState[key].length === 0) {
+                trigger.innerHTML = '<span class="placeholder">Select...</span>';
+            } else {
+                trigger.innerHTML = msState[key].map(v =>
+                    `<span class="ms-tag">${escapeHtml(v)}<span class="ms-remove" onclick="event.stopPropagation();removeMSValue('${key}','${escapeAttr(v)}')">&times;</span></span>`
+                ).join('');
+            }
+        }
+
+        document.addEventListener('click', (e) => {
+            if (!e.target.closest('.multi-select')) {
+                document.querySelectorAll('.multi-select-dropdown').forEach(d => d.classList.remove('open'));
+            }
+        });
+
+        // ======================== FILTER MODE ========================
+        function switchFilterMode() {
+            const mode = document.getElementById('filter-mode').value;
+            document.getElementById('normal-filters').style.display = mode === 'normal' ? 'flex' : 'none';
+            document.getElementById('advanced-filters').style.display = mode === 'advanced' ? 'flex' : 'none';
+            currentPage = 1;
+            loadPlaces();
+        }
+
+        function getFilterMode() { return document.getElementById('filter-mode').value; }
+
+        function resetFilters() {
+            document.getElementById('filter-category').value = '';
+            document.getElementById('filter-city').value = '';
+            document.getElementById('filter-subcat').value = '';
+            document.getElementById('filter-search').value = '';
+            document.getElementById('filter-search-adv').value = '';
+            msState.categories = []; msState.cities = []; msState.subcategories = [];
+            buildMultiSelects();
+            currentPage = 1;
+            loadPlaces();
+        }
+
+        // ======================== LOAD PLACES ========================
+        async function loadPlaces() {
+            const mode = getFilterMode();
+            let url = `${API}/api/places?page=${currentPage}&page_size=${PAGE_SIZE}`;
+
+            if (mode === 'normal') {
+                const cat = document.getElementById('filter-category').value;
+                const city = document.getElementById('filter-city').value;
+                const subcat = document.getElementById('filter-subcat').value;
+                const search = document.getElementById('filter-search').value;
+                if (cat) url += `&category=${encodeURIComponent(cat)}`;
+                if (city) url += `&city=${encodeURIComponent(city)}`;
+                if (subcat) url += `&sub_category=${encodeURIComponent(subcat)}`;
+                if (search) url += `&search=${encodeURIComponent(search)}`;
+            } else {
+                if (msState.categories.length) url += `&categories=${msState.categories.map(encodeURIComponent).join(',')}`;
+                if (msState.cities.length) url += `&cities=${msState.cities.map(encodeURIComponent).join(',')}`;
+                if (msState.subcategories.length) url += `&sub_categories=${msState.subcategories.map(encodeURIComponent).join(',')}`;
+                const search = document.getElementById('filter-search-adv').value;
+                if (search) url += `&search=${encodeURIComponent(search)}`;
+            }
+
+            const tbody = document.getElementById('table-body');
+            tbody.innerHTML = '<tr><td colspan="9" class="loading">Loading...</td></tr>';
+
+            const res = await fetch(url);
+            const result = await res.json();
+
+            document.getElementById('results-info').textContent =
+                `Showing ${result.data.length} of ${result.total.toLocaleString()} results`;
+
+            if (result.data.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="9" class="empty"><div class="empty-icon">🔍</div>No data found.</td></tr>`;
+                document.getElementById('pagination').innerHTML = '';
+                return;
+            }
+
+            tbody.innerHTML = result.data.map((p, i) => {
+                const num = (currentPage - 1) * PAGE_SIZE + i + 1;
+                const catClass = `cat-${p.category}`;
+                const subCatText = p.sub_category || '-';
+                const subClass = p.sub_category ? `star-badge star-${p.star_rating || 'null'}` : '';
+                const mapLink = p.google_maps_url
+                    ? `<a href="${escapeAttr(p.google_maps_url)}" target="_blank" rel="noopener" class="maps-link">View</a>` : '-';
+                return `<tr>
+                    <td>${num}</td>
+                    <td class="hotel-name" onclick="openDetailPage(${p.id})">${escapeHtml(p.name)}</td>
+                    <td><span class="category-badge ${catClass}">${escapeHtml(p.category)}</span></td>
+                    <td>${subClass ? `<span class="${subClass}">${escapeHtml(subCatText)}</span>` : escapeHtml(subCatText)}</td>
+                    <td>${escapeHtml(p.city)}</td>
+                    <td>${escapeHtml(p.address || '-')}</td>
+                    <td>${escapeHtml(p.phone || '-')}</td>
+                    <td>${mapLink}</td>
+                    <td><button class="view-btn" onclick="openDetailPage(${p.id})">View</button><button class="edit-btn" onclick="openEditModal(${p.id})">Edit</button></td>
+                </tr>`;
+            }).join('');
+
+            renderPagination(result);
+        }
+
+        function renderPagination(result) {
+            const div = document.getElementById('pagination');
+            if (result.total_pages <= 1) { div.innerHTML = ''; return; }
+            div.innerHTML = `
+                <button onclick="goPage(1)" ${currentPage === 1 ? 'disabled' : ''}>First</button>
+                <button onclick="goPage(${currentPage - 1})" ${currentPage === 1 ? 'disabled' : ''}>&laquo; Prev</button>
+                <span class="page-info">Page ${result.page} of ${result.total_pages}</span>
+                <button onclick="goPage(${currentPage + 1})" ${currentPage >= result.total_pages ? 'disabled' : ''}>Next &raquo;</button>
+                <button onclick="goPage(${result.total_pages})" ${currentPage >= result.total_pages ? 'disabled' : ''}>Last</button>`;
+        }
+        function goPage(p) { currentPage = p; loadPlaces(); }
+
+        // ======================== DETAIL PAGE ========================
+        async function openDetailPage(id) {
+            currentDetailId = id;
+            const [placeRes, versionsRes, auditRes] = await Promise.all([
+                fetch(`${API}/api/places/${id}`),
+                fetch(`${API}/api/places/${id}/versions`),
+                fetch(`${API}/api/places/${id}/audit-logs`),
+            ]);
+            if (!placeRes.ok) { alert('Failed to load record'); return; }
+            const place = await placeRes.json();
+            const versions = versionsRes.ok ? await versionsRes.json() : [];
+            const audits = auditRes.ok ? await auditRes.json() : [];
+
+            document.querySelector('.stats-bar').style.display = 'none';
+            document.getElementById('filter-bar').style.display = 'none';
+            document.getElementById('saved-filters-bar').style.display = 'none';
+            document.getElementById('list-content').style.display = 'none';
+            document.getElementById('detail-page').classList.add('active');
+
+            // Hero
+            document.getElementById('detail-hero').innerHTML = `
+                <h2>${escapeHtml(place.name)}</h2>
+                <div class="detail-hero-meta">
+                    <span>📁 ${escapeHtml(place.category)}</span>
+                    <span>📍 ${escapeHtml(place.city)}</span>
+                    ${place.sub_category ? `<span>🏷️ ${escapeHtml(place.sub_category)}</span>` : ''}
+                    ${place.star_rating != null ? `<span>⭐ ${place.star_rating} Star</span>` : ''}
+                </div>`;
+
+            document.getElementById('detail-edit-btn').onclick = () => openEditModal(id);
+
+            // Location card
+            document.getElementById('detail-location').innerHTML = `
+                <div class="detail-field"><div class="field-label">City</div><div class="field-value">${escapeHtml(place.city)}</div></div>
+                <div class="detail-field"><div class="field-label">Address</div><div class="field-value">${escapeHtml(place.address || '-')}</div></div>
+                <div class="detail-field"><div class="field-label">Category</div><div class="field-value">${escapeHtml(place.category)}</div></div>
+                <div class="detail-field"><div class="field-label">Sub Category</div><div class="field-value">${escapeHtml(place.sub_category || '-')}</div></div>`;
+
+            // Contact card
+            const mapsLink = place.google_maps_url
+                ? `<a href="${escapeAttr(place.google_maps_url)}" target="_blank" rel="noopener">Open in Google Maps ↗</a>` : '-';
+            document.getElementById('detail-contact').innerHTML = `
+                <div class="detail-field"><div class="field-label">Phone</div><div class="field-value">${escapeHtml(place.phone || '-')}</div></div>
+                <div class="detail-field"><div class="field-label">Star Rating</div><div class="field-value">${place.star_rating != null ? place.star_rating + ' Star' : '-'}</div></div>
+                <div class="detail-field"><div class="field-label">Google Maps</div><div class="field-value">${mapsLink}</div></div>
+                <div class="detail-field"><div class="field-label">Scraped At</div><div class="field-value">${place.scraped_at ? new Date(place.scraped_at).toLocaleString() : '-'}</div></div>`;
+
+            // Versions tab
+            const vPanel = document.getElementById('tab-versions');
+            if (versions.length === 0) {
+                vPanel.innerHTML = '<div class="version-empty">No edits have been made to this record yet.</div>';
+            } else {
+                vPanel.innerHTML = `<table class="version-table"><thead><tr>
+                    <th>Version</th><th>Name</th><th>Address</th><th>Phone</th><th>City</th><th>Sub Category</th><th>Star Rating</th><th>Changed At</th>
+                </tr></thead><tbody>${versions.map(v => `<tr>
+                    <td><span class="version-num">v${v.version}</span></td>
+                    <td>${escapeHtml(v.name || '-')}</td><td>${escapeHtml(v.address || '-')}</td>
+                    <td>${escapeHtml(v.phone || '-')}</td><td>${escapeHtml(v.city || '-')}</td>
+                    <td>${escapeHtml(v.sub_category || '-')}</td><td>${v.star_rating != null ? v.star_rating : '-'}</td>
+                    <td>${v.changed_at ? new Date(v.changed_at).toLocaleString() : '-'}</td>
+                </tr>`).join('')}</tbody></table>`;
+            }
+
+            // Audit tab
+            const aPanel = document.getElementById('tab-audit');
+            if (audits.length === 0) {
+                aPanel.innerHTML = '<div class="audit-empty">No audit entries for this record yet.</div>';
+            } else {
+                aPanel.innerHTML = `<table class="audit-table"><thead><tr>
+                    <th>Action</th><th>Field</th><th>Old Value</th><th>New Value</th><th>When</th>
+                </tr></thead><tbody>${audits.map(a => `<tr>
+                    <td><span class="audit-action">${escapeHtml(a.action)}</span></td>
+                    <td><span class="audit-field">${escapeHtml(a.field_name)}</span></td>
+                    <td><span class="audit-value-old">${escapeHtml(a.old_value || '-')}</span></td>
+                    <td><span class="audit-value-new">${escapeHtml(a.new_value || '-')}</span></td>
+                    <td>${a.changed_at ? new Date(a.changed_at).toLocaleString() : '-'}</td>
+                </tr>`).join('')}</tbody></table>`;
+            }
+
+            switchTab('versions');
+        }
+
+        function switchTab(tab) {
+            document.querySelectorAll('.detail-tab').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+            if (tab === 'versions') {
+                document.querySelectorAll('.detail-tab')[0].classList.add('active');
+                document.getElementById('tab-versions').classList.add('active');
+            } else {
+                document.querySelectorAll('.detail-tab')[1].classList.add('active');
+                document.getElementById('tab-audit').classList.add('active');
+            }
+        }
+
+        function closeDetailPage() {
+            currentDetailId = null;
+            document.getElementById('detail-page').classList.remove('active');
+            document.querySelector('.stats-bar').style.display = '';
+            document.getElementById('filter-bar').style.display = '';
+            document.getElementById('saved-filters-bar').style.display = '';
+            document.getElementById('list-content').style.display = '';
+        }
+
+        // ======================== EDIT MODAL ========================
+        async function openEditModal(id) {
+            const res = await fetch(`${API}/api/places/${id}`);
+            if (!res.ok) { alert('Failed to load record'); return; }
+            const p = await res.json();
+            document.getElementById('edit-id').value = p.id;
+            document.getElementById('edit-name').value = p.name || '';
+            document.getElementById('edit-address').value = p.address || '';
+            document.getElementById('edit-phone').value = p.phone || '';
+            document.getElementById('edit-city').value = p.city || '';
+            document.getElementById('edit-subcategory').value = p.sub_category || '';
+            document.getElementById('edit-star-rating').value = p.star_rating != null ? p.star_rating : '';
+            document.getElementById('edit-maps-url').value = p.google_maps_url || '';
+            document.getElementById('edit-modal').classList.add('active');
+        }
+
+        function closeEditModal() { document.getElementById('edit-modal').classList.remove('active'); }
+
+        document.getElementById('edit-modal').addEventListener('click', (e) => {
+            if (e.target === e.currentTarget) closeEditModal();
+        });
+
+        async function saveEdit() {
+            const btn = document.getElementById('btn-save');
+            btn.disabled = true; btn.textContent = 'Saving...';
+            try {
+                const id = document.getElementById('edit-id').value;
+                const body = {
+                    name: document.getElementById('edit-name').value || null,
+                    address: document.getElementById('edit-address').value || null,
+                    phone: document.getElementById('edit-phone').value || null,
+                    city: document.getElementById('edit-city').value || null,
+                    sub_category: document.getElementById('edit-subcategory').value || null,
+                    star_rating: document.getElementById('edit-star-rating').value ? parseInt(document.getElementById('edit-star-rating').value) : null,
+                    google_maps_url: document.getElementById('edit-maps-url').value || null,
+                };
+                const res = await fetch(`${API}/api/places/${id}`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(body),
+                });
+                if (!res.ok) { const err = await res.json(); throw new Error(err.detail || 'Update failed'); }
+                closeEditModal();
+                if (currentDetailId === parseInt(id)) await openDetailPage(parseInt(id));
+                await loadPlaces();
+            } catch (e) {
+                alert('Failed to save: ' + e.message);
+            } finally {
+                btn.disabled = false; btn.textContent = 'Save Changes';
+            }
+        }
+
+        // ======================== SAVE / LOAD FILTERS ========================
+        function getCurrentFilterState() {
+            const mode = getFilterMode();
+            if (mode === 'normal') {
+                return {
+                    mode: 'normal',
+                    category: document.getElementById('filter-category').value,
+                    city: document.getElementById('filter-city').value,
+                    subCategory: document.getElementById('filter-subcat').value,
+                    search: document.getElementById('filter-search').value,
+                };
+            } else {
+                return {
+                    mode: 'advanced',
+                    categories: [...msState.categories],
+                    cities: [...msState.cities],
+                    subcategories: [...msState.subcategories],
+                    search: document.getElementById('filter-search-adv').value,
+                };
+            }
+        }
+
+        function applyFilterState(state) {
+            document.getElementById('filter-mode').value = state.mode;
+            switchFilterMode();
+            if (state.mode === 'normal') {
+                document.getElementById('filter-category').value = state.category || '';
+                document.getElementById('filter-city').value = state.city || '';
+                document.getElementById('filter-subcat').value = state.subCategory || '';
+                document.getElementById('filter-search').value = state.search || '';
+            } else {
+                msState.categories = state.categories || [];
+                msState.cities = state.cities || [];
+                msState.subcategories = state.subcategories || [];
+                document.getElementById('filter-search-adv').value = state.search || '';
+                ['categories','cities','subcategories'].forEach(key => {
+                    const opts = document.querySelectorAll(`#ms-opts-${key} input[type="checkbox"]`);
+                    opts.forEach(cb => { cb.checked = msState[key].includes(cb.value); });
+                    renderMSTags(key);
+                });
+            }
+            currentPage = 1;
+            loadPlaces();
+        }
+
+        function getSavedFilters() {
+            try { return JSON.parse(localStorage.getItem('masterdata_saved_filters') || '[]'); }
+            catch { return []; }
+        }
+        function setSavedFilters(filters) {
+            localStorage.setItem('masterdata_saved_filters', JSON.stringify(filters));
+        }
+
+        function openSaveFilterModal() {
+            document.getElementById('save-filter-name').value = '';
+            document.getElementById('save-filter-modal').classList.add('active');
+        }
+        function closeSaveFilterModal() { document.getElementById('save-filter-modal').classList.remove('active'); }
+        document.getElementById('save-filter-modal').addEventListener('click', (e) => {
+            if (e.target === e.currentTarget) closeSaveFilterModal();
+        });
+
+        function saveFilterToStorage() {
+            const name = document.getElementById('save-filter-name').value.trim();
+            if (!name) { alert('Please enter a filter name'); return; }
+            const saved = getSavedFilters();
+            saved.push({ name, state: getCurrentFilterState() });
+            setSavedFilters(saved);
+            closeSaveFilterModal();
+            renderSavedFilters();
+        }
+
+        function deleteSavedFilter(index) {
+            const saved = getSavedFilters();
+            saved.splice(index, 1);
+            setSavedFilters(saved);
+            renderSavedFilters();
+        }
+
+        function applySavedFilter(index) {
+            const saved = getSavedFilters();
+            if (saved[index]) applyFilterState(saved[index].state);
+        }
+
+        function renderSavedFilters() {
+            const saved = getSavedFilters();
+            const bar = document.getElementById('saved-filters-bar');
+            if (saved.length === 0) { bar.innerHTML = ''; return; }
+            bar.innerHTML = `<span class="saved-filters-label">Saved Filters:</span>` +
+                saved.map((f, i) => `
+                    <span class="saved-filter-chip" onclick="applySavedFilter(${i})">
+                        ${escapeHtml(f.name)}
+                        <span class="chip-remove" onclick="event.stopPropagation();deleteSavedFilter(${i})">&times;</span>
+                    </span>
+                `).join('');
+        }
+
+        // ======================== PDF ========================
+        async function downloadPdf() {
+            const btn = document.getElementById('btn-download-pdf');
+            btn.disabled = true; btn.textContent = '⏳...';
+            try {
+                const mode = getFilterMode();
+                let url = `${API}/api/places/download-pdf?`;
+                if (mode === 'normal') {
+                    const cat = document.getElementById('filter-category').value;
+                    const city = document.getElementById('filter-city').value;
+                    const subcat = document.getElementById('filter-subcat').value;
+                    const search = document.getElementById('filter-search').value;
+                    if (cat) url += `category=${encodeURIComponent(cat)}&`;
+                    if (city) url += `city=${encodeURIComponent(city)}&`;
+                    if (subcat) url += `sub_category=${encodeURIComponent(subcat)}&`;
+                    if (search) url += `search=${encodeURIComponent(search)}&`;
+                } else {
+                    if (msState.categories.length) url += `category=${encodeURIComponent(msState.categories[0])}&`;
+                    if (msState.cities.length) url += `city=${encodeURIComponent(msState.cities[0])}&`;
+                    if (msState.subcategories.length) url += `sub_category=${encodeURIComponent(msState.subcategories[0])}&`;
+                    const search = document.getElementById('filter-search-adv').value;
+                    if (search) url += `search=${encodeURIComponent(search)}&`;
+                }
+                const res = await fetch(url);
+                if (!res.ok) throw new Error('PDF generation failed');
+                const blob = await res.blob();
+                const a = document.createElement('a');
+                a.href = URL.createObjectURL(blob);
+                const disposition = res.headers.get('Content-Disposition') || '';
+                const match = disposition.match(/filename="(.+)"/);
+                a.download = match ? match[1] : 'places.pdf';
+                document.body.appendChild(a); a.click(); a.remove();
+                URL.revokeObjectURL(a.href);
+            } catch (e) {
+                alert('Failed to download PDF: ' + e.message);
+            } finally {
+                btn.disabled = false; btn.innerHTML = '📄 PDF';
+            }
+        }
+
+        // ======================== UTILITIES ========================
+        function escapeHtml(text) {
+            if (!text) return '';
+            const d = document.createElement('div');
+            d.textContent = text;
+            return d.innerHTML;
+        }
+        function escapeAttr(text) {
+            if (!text) return '';
+            return text.replace(/&/g,'&amp;').replace(/'/g,'&#39;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+        }
+
+        // ======================== EVENT LISTENERS ========================
+        document.getElementById('filter-category').addEventListener('change', async () => {
+            currentPage = 1;
+            await loadCitiesData();
+            await loadSubCategoriesData();
+            await loadPlaces();
+        });
+        document.getElementById('filter-city').addEventListener('change', async () => {
+            currentPage = 1;
+            await loadSubCategoriesData();
+            await loadPlaces();
+        });
+        document.getElementById('filter-subcat').addEventListener('change', () => { currentPage = 1; loadPlaces(); });
+
+        let searchTimer;
+        document.getElementById('filter-search').addEventListener('input', () => {
+            clearTimeout(searchTimer);
+            searchTimer = setTimeout(() => { currentPage = 1; loadPlaces(); }, 400);
+        });
+        document.getElementById('filter-search-adv').addEventListener('input', () => {
+            clearTimeout(searchTimer);
+            searchTimer = setTimeout(() => { currentPage = 1; loadPlaces(); }, 400);
+        });
+
+        init();
+    </script>
+</body>
+</html>

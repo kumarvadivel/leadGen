@@ -1,0 +1,119 @@
+<h2 mat-dialog-title>
+  <mat-icon>edit</mat-icon> Edit Record
+</h2>
+
+<mat-dialog-content>
+  @if (loading()) {
+    <div class="dialog-center"><mat-spinner diameter="40"></mat-spinner></div>
+  } @else {
+    <mat-form-field appearance="outline" class="full-w">
+      <mat-label>Name</mat-label>
+      <input matInput [(ngModel)]="name">
+    </mat-form-field>
+    <mat-form-field appearance="outline" class="full-w">
+      <mat-label>Address</mat-label>
+      <input matInput [(ngModel)]="address">
+    </mat-form-field>
+    <mat-form-field appearance="outline" class="full-w">
+      <mat-label>Phone</mat-label>
+      <input matInput [(ngModel)]="phone">
+    </mat-form-field>
+    <mat-form-field appearance="outline" class="full-w">
+      <mat-label>Email</mat-label>
+      <input matInput [(ngModel)]="email">
+    </mat-form-field>
+    <mat-form-field appearance="outline" class="full-w">
+      <mat-label>Website</mat-label>
+      <input matInput [(ngModel)]="website">
+    </mat-form-field>
+    <div class="row-2">
+      <mat-form-field appearance="outline">
+        <mat-label>Category</mat-label>
+        <mat-select [(ngModel)]="category" (ngModelChange)="onCategoryChange()">
+          @for (cat of categories; track cat.id) {
+            <mat-option [value]="cat.name">{{ cat.name }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label>Sub Category</mat-label>
+        <mat-select [(ngModel)]="subCategory">
+          <mat-option [value]="''">None</mat-option>
+          @for (sc of filteredSubCategories; track sc.id) {
+            <mat-option [value]="sc.name">{{ sc.name }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+    </div>
+    <div class="row-2">
+      <mat-form-field appearance="outline">
+        <mat-label>State</mat-label>
+        <mat-select [(ngModel)]="state" (ngModelChange)="onStateChange()">
+          <mat-option [value]="''">None</mat-option>
+          @for (s of states; track s.id) {
+            <mat-option [value]="s.name">{{ s.name }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label>City</mat-label>
+        <mat-select [(ngModel)]="city">
+          @for (c of filteredCities; track c.id) {
+            <mat-option [value]="c.name">{{ c.name }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+    </div>
+    <mat-form-field appearance="outline" class="full-w">
+      <mat-label>Star Rating</mat-label>
+      <mat-select [(ngModel)]="starRating">
+        @for (opt of starOptions; track opt.label) {
+          <mat-option [value]="opt.value">{{ opt.label }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+    <mat-form-field appearance="outline" class="full-w">
+      <mat-label>Google Maps URL</mat-label>
+      <input matInput [(ngModel)]="mapsUrl">
+    </mat-form-field>
+  }
+</mat-dialog-content>
+
+<mat-dialog-actions align="end">
+  <button mat-button mat-dialog-close>Cancel</button>
+  <button mat-flat-button color="primary" [disabled]="loading() || saving()" (click)="save()">
+    @if (saving()) { Saving... } @else { Save Changes }
+  </button>
+</mat-dialog-actions>
+
+@if (conflictRecord()) {
+  <div class="conflict-overlay">
+    <div class="conflict-dialog">
+      <div class="conflict-header">
+        <mat-icon class="conflict-icon">warning</mat-icon>
+        <h3>Duplicate Record Found</h3>
+      </div>
+      <p class="conflict-message">
+        A record with the same name, city, category, and sub-category already exists.
+        The update cannot be applied.
+      </p>
+      <div class="conflict-details">
+        <div class="conflict-field"><span class="field-label">Name:</span> {{ conflictRecord().name }}</div>
+        <div class="conflict-field"><span class="field-label">Category:</span> {{ conflictRecord().category }}</div>
+        <div class="conflict-field"><span class="field-label">Sub Category:</span> {{ conflictRecord().sub_category || '-' }}</div>
+        <div class="conflict-field"><span class="field-label">City:</span> {{ conflictRecord().city }}</div>
+        <div class="conflict-field"><span class="field-label">Address:</span> {{ conflictRecord().address || '-' }}</div>
+        <div class="conflict-field"><span class="field-label">Phone:</span> {{ conflictRecord().phone || '-' }}</div>
+        <div class="conflict-field"><span class="field-label">Email:</span> {{ conflictRecord().email || '-' }}</div>
+        <div class="conflict-field"><span class="field-label">Website:</span> {{ conflictRecord().website || '-' }}</div>
+        <div class="conflict-field"><span class="field-label">State:</span> {{ conflictRecord().state || '-' }}</div>
+      </div>
+      <div class="conflict-actions">
+        <button mat-button (click)="cancelConflict()">Cancel Update</button>
+        <button mat-flat-button color="warn" [disabled]="saving()" (click)="deleteCurrentRecord()">
+          <mat-icon>delete</mat-icon> Delete This Record
+        </button>
+      </div>
+    </div>
+  </div>
+}

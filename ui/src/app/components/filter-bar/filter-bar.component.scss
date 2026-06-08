@@ -1,0 +1,76 @@
+.filter-bar {
+  background: var(--bg-card);
+  border-radius: var(--radius-md);
+  padding: 20px 24px;
+  box-shadow: var(--shadow-sm);
+  border: 1px solid var(--border);
+  margin-bottom: 20px;
+}
+
+.filter-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 16px;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.mode-field {
+  width: 180px;
+  ::ng-deep .mat-mdc-form-field-subscript-wrapper { display: none; }
+}
+
+.filter-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+
+  button {
+    border-radius: var(--radius-sm) !important;
+    font-weight: 500;
+  }
+}
+
+.filters-row {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+  align-items: flex-start;
+
+  &.advanced { gap: 20px; }
+}
+
+.filter-field {
+  flex: 1;
+  min-width: 180px;
+  ::ng-deep .mat-mdc-form-field-subscript-wrapper { display: none; }
+}
+
+.search-field { min-width: 220px; }
+
+@media (max-width: 768px) {
+  .filter-bar {
+    padding: 16px;
+  }
+  .filter-header {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .mode-field { width: 100%; }
+  .filter-actions {
+    justify-content: stretch;
+    button { flex: 1; }
+  }
+  .filters-row {
+    flex-direction: column;
+    gap: 12px;
+  }
+  .filter-field,
+  .search-field,
+  :host ::ng-deep app-multi-select-chip {
+    min-width: 100%;
+    width: 100%;
+  }
+  .btn-text { display: none; }
+}
